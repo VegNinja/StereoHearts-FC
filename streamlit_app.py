@@ -544,6 +544,7 @@ def sh_leaderboard_division(club_id, club_name):
     return {
         "current_division": (div_row or {}).get("currentDivision"),
         "best_division": (all_time_row or season_row or {}).get("bestDivision"),
+        "season_best": (season_row or {}).get("bestDivision"),
         "season_promotions": (season_row or {}).get("promotions"),
         "season_relegations": (season_row or {}).get("relegations"),
         "season_available": season_row is not None,
@@ -607,7 +608,7 @@ header_markup = f'''<div class="sh-club-panel">
   <div class="sh-club-identity">
 
     <div class="sh-club-heading"><h3>StereoHearts FC ★</h3>
-      <div class="sh-club-badges"><span>Best: {safe(sh_best_label + ("*" if sh_manual_in_use else ""))}</span>
+      <div class="sh-club-badges"><span>All Time Best Division: Elite</span><span>Current Season Best Division: {safe(division_data.get("season_best") or "—")}</span>
       <span>SR: {safe(skill if skill is not None else '—')}</span></div>
       <div class="sh-club-record"><span>{safe(_fmt(wins))}W</span><span>{safe(_fmt(draws))}D</span><span>{safe(_fmt(losses))}L</span></div>
     </div>
@@ -640,9 +641,9 @@ for number, label in progress_items:
     # EA's sixth division badge is NOT necessarily the Elite crest. Don't
     # show an incorrectly labelled official badge for Elite.
     image_html = ""
-    if sh_fc_assets is not None and number in (1,2,3,4,5):
+    if sh_fc_assets is not None and number in (2,3,4,5):
         try:
-            url = html.escape(sh_fc_assets.division_crest_url(number), quote=True)
+            url = html.escape(sh_fc_assets.division_crest_url(number-1), quote=True)
             image_html = f'<img class="sh-div-emblem" src="{url}" alt="Division {number}" />'
         except Exception:
             pass
@@ -672,17 +673,11 @@ st.markdown(f'''<section class="sh-division-panel">
 <div class="sh-div-grid">{progress_html}</div>
 <div class="sh-season-row"><span>🟢 Season promotions: <b>{_sh_count(season_promos)}</b></span><span>🔴 Season relegations: <b>{_sh_count(season_relegs)}</b></span></div>
 </section>''', unsafe_allow_html=True)
-if sh_manual_in_use:
-    st.caption("* Elite is a temporary club-reported override; EA's leaderboard currently reports "
-               + (f"Division {sh_api_division}." if sh_api_division is not None else "no division.")
-               + ' To disable it, set `[division] current_override = ""` in Streamlit Secrets.')
-if (current_div_num is None and not sh_is_elite) or not division_data["season_available"]:
-    st.caption("EA's leaderboard data is temporarily unavailable; division and season counters update when EA responds.")
 
 
 # Four consolidated sections. All EA/Supabase sync and raw-data tools remain available.
-tab_snapshot, tab_squad, tab_h2h, tab_analytics = st.tabs(
-    ["Club Overview", "Squad", "Head to Head", "Matches"]
+tab_snapshot, tab_squad, tab_h2h, tab_analytics, tab_fun = st.tabs(
+    ["Club Overview", "Squad", "Head to Head", "Matches", "Fun Stats"]
 )
 
 with tab_snapshot:
@@ -732,7 +727,7 @@ with tab_snapshot:
                 + "".join(labels) + '</div>'
             )
             st.markdown(donut_html, unsafe_allow_html=True)
-            st.caption("Based on archived matches, which may not cover the club's entire history.")
+
         else:
             st.info("No recognised win, draw or loss results have been archived.")
 
@@ -807,36 +802,6 @@ with tab_snapshot:
             f["Match number"] = range(1, len(f) + 1)
             st.subheader("Rolling win percentage")
             st.line_chart(f.set_index("Match number")[["Rolling win rate (%)"]], y_label="Win rate (%)")
-            st.subheader("Recent results")
-        if structured_matches_error:
-            st.warning(f"Could not load recent results: {structured_matches_error}")
-        elif all_matches.empty:
-            st.info("No archived matches yet.")
-        else:
-            recent = all_matches.sort_values("played_at", ascending=False).head(window)
-            display = pd.DataFrame({
-                "DNF": recent["dnf"].map(lambda v: "—" if pd.isna(v) else ("Yes" if str(v).lower() in ("true", "1") else "No")),
-                "Result": recent["result"].fillna("—").astype(str).str.title(),
-                "Goals for": recent["goals_for"].astype("Int64"),
-                "Goals against": recent["goals_against"].astype("Int64"),
-            })
-            def shade_result(row):
-                result = str(row["Result"]).lower()
-                if result in ("win", "w"):
-                    bg, fg = "#DCFCE7", "#166534"
-                elif result in ("draw", "d", "tie"):
-                    bg, fg = "#F1F2F4", "#30343B"
-                elif result in ("loss", "lose", "l"):
-                    bg, fg = "#FEE2E2", "#991B1B"
-                else:
-                    bg, fg = "transparent", "inherit"
-                return [f"background-color: {bg}; color: {fg}" for _ in row]
-            st.dataframe(display.style.apply(shade_result, axis=1), use_container_width=True, hide_index=True)
-            if display["Goals against"].isna().any():
-                st.caption("Opponent goals are blank where EA's archived record doesn't contain them.")
-
-
-
     st.divider()
     st.subheader("What the numbers say")
     # Qualify on the latest consecutive appearances in one unchanged position.
@@ -860,6 +825,8 @@ with tab_snapshot:
                 label="three successive rating drops" if declines else "three ratings below 7.0"
                 rates=" → ".join(f"{v:.1f}" for v in pd.to_numeric(chosen["rating"]))
                 personnel_warnings.append((sh_player_name(all_performances,pid),str(chosen["position"].iloc[-1]),label,rates))
+    if not personnel_warnings:
+        st.info("No personnel changes recommended" if not all_performances.empty else "Insufficient player history")
     for name,pos,trigger,rates in personnel_warnings:
         st.warning(f"Personnel change required ⚠️ — {name} ({pos}): {trigger} · {rates}")
     if not all_matches.empty:
@@ -893,10 +860,10 @@ with tab_snapshot:
                 best = max(eligible,key=lambda row:(row[2],row[1]))
                 names = " + ".join(str(latest_names.get(pid,pid)) for pid in best[0])
                 st.markdown(f"**Best recorded partnership:** {names} — {best[2]:.0%} wins across {best[1]} shared games.")
-                st.caption("Minimum five shared recorded matches; association does not establish causation.")
+
 with tab_squad:
     squad_view = st.selectbox(
-        "Squad section", ["Player Profiles", "Squad Compare", "Performance Areas", "Squad Statistics"],
+        "Squad section", ["Player Profiles", "Squad Compare", "Performance Areas", "Squad Statistics", "Statistics Explorer", "With/Without", "Best All-Rounder"],
         key="squad_view", help="Choose the squad statistics to display."
     )
     if squad_view == "Squad Statistics":
@@ -1499,7 +1466,7 @@ with tab_squad:
                     st.caption("More fully recorded EA actions are required to generate defensible insights.")
                 with st.expander(f"Detailed {area.lower()} event statistics",expanded=False):
                     st.caption("Source totals only appear where all selected appearances contain the event. Missing values are not zero.")
-                    st.dataframe(stats_table.sort_values("Statistic").reset_index(drop=True),
+                    st.dataframe(stats_table.drop(columns=["EA field","Total matches"],errors="ignore").sort_values("Statistic").reset_index(drop=True),
                         use_container_width=True,hide_index=True,height=420,
                         column_config={"Total":st.column_config.NumberColumn("Total",format="%.1f"),
                         "Per game":st.column_config.NumberColumn("Per game",format="%.2f"),
@@ -1681,14 +1648,83 @@ with tab_squad:
 
                     st.subheader("Match-by-match performances")
                     columns = ["position", "rating", "goals", "assists",
-                               "seconds_played", "passes_made", "pass_attempts", "tackles_made",
-                               "tackle_attempts", "saves"]
+                               "seconds_played", "passes_made"]
                     history = selected.sort_values("played_at", ascending=False)[columns].copy()
                     history["seconds_played"] = (history["seconds_played"] / 60).round(1)
                     history.columns = ["Position", "Rating", "Goals", "Assists",
-                                       "Minutes", "Passes", "Pass attempts", "Tackles", "Tackle attempts", "Saves"]
+                                       "Minutes", "Passes"]
+                    for kind in ("Won","Lost"):
+                        history["Possession "+kind]=selected.loc[history.index,"raw_data"].apply(lambda r:sum_event_counters(r,tuple("possession"+kind+z+"Third" for z in ("Defensive","Middle","Attacking"))))
                     st.dataframe(history, use_container_width=True, hide_index=True)
 
+
+    elif squad_view in ("Statistics Explorer", "With/Without", "Best All-Rounder"):
+        st.subheader(squad_view)
+        f = all_performances.copy()
+        if f.empty:
+            st.info("No recorded appearances")
+        else:
+            window = st.selectbox("Match window", ["All Time", "Last 10", "Last 5", "Last 3", "Last 1"], key="new_squad_window")
+            m = all_matches.sort_values("played_at", ascending=False).drop_duplicates("match_id")
+            if window != "All Time":
+                m = m.head(int(window.split()[-1]))
+                f = f[f.match_id.isin(m.match_id)].copy()
+            if squad_view == "With/Without":
+                names = all_performances.drop_duplicates("player_id").set_index("player_id").player_name.to_dict()
+                pid = st.selectbox("Player", list(names), format_func=lambda x: names[x])
+                ids = set(f.loc[f.player_id == pid, "match_id"])
+                recorded = m[m.match_id.isin(f.match_id)]
+                rows = []
+                for label, g in [("With", recorded[recorded.match_id.isin(ids)]), ("Without", recorded[~recorded.match_id.isin(ids)])]:
+                    g = g[g.result_label.isin(["W","D","L"])]
+                    n = len(g); w = g.result_label.eq("W").sum(); d = g.result_label.eq("D").sum()
+                    rows.append({"Group":label,"Matches":n,"Wins":w,"Draws":d,"Losses":n-w-d,"Win rate %":100*w/n if n else None,"Goals/game":g.goals_for.mean(),"Conceded/game":g.goals_against.mean(),"GD/game":(g.goals_for-g.goals_against).mean(),"Points/game":(3*w+d)/n if n else None})
+                st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
+            elif squad_view == "Best All-Rounder":
+                minimum = st.number_input("Minimum appearances per position",1,30,3)
+                g = f.dropna(subset=["rating","position"]).groupby(["player_name","position"]).rating.agg(["mean","count"]).reset_index()
+                g = g[g['count'] >= minimum]
+                out = g.groupby("player_name").agg(Positions=("position","nunique"), Rating=("mean","mean"), Appearances=("count","sum"))
+                st.dataframe(out[out.Positions>=2].sort_values("Rating",ascending=False).round(2),use_container_width=True)
+                st.dataframe(g.round(2),hide_index=True,use_container_width=True)
+            else:
+                f = f.reset_index(drop=True)
+                raw = f.raw_data if "raw_data" in f else pd.Series([{}]*len(f),index=f.index)
+                won = tuple("possessionWon"+z+"Third" for z in ("Defensive","Middle","Attacking"))
+                lost = tuple("possessionLost"+z+"Third" for z in ("Defensive","Middle","Attacking"))
+                fields = {"Goals":"goals","Assists":"assists","Passes":"passes_made","Man of the Match":"man_of_the_match"}
+                values = pd.DataFrame({label:pd.to_numeric(f[col],errors="coerce") for label,col in fields.items()})
+                values["Second Assists"] = raw.apply(lambda r:event_counter(r,("secondAssists","secondaryAssists")))
+                values["Feedback Choose to Pass"] = raw.apply(lambda r:event_counter(r,("feedbackChooseToPass",)))
+                values["Possession Won"] = raw.apply(lambda r:sum_event_counters(r,won))
+                values["Possession Lost"] = raw.apply(lambda r:sum_event_counters(r,lost))
+                attempts = pd.to_numeric(f.pass_attempts,errors="coerce")
+                values["Inaccurate Passes"] = (attempts-values.Passes).where(attempts>=values.Passes)
+                values["TESTpossessionLost"] = values["Possession Lost"]+values["Inaccurate Passes"]
+                values["Pass Accuracy"] = 100*values.Passes/attempts.where(attempts>0)
+                defaults = ["Goals","Assists","Second Assists","Possession Won","Possession Lost","Passes","Pass Accuracy","Man of the Match","Feedback Choose to Pass"]
+                import re
+                for key in pd.json_normalize(raw.tolist()).columns:
+                    label = re.sub(r"(?<=[a-z0-9])(?=[A-Z])"," ",key.replace("_"," ")).title()
+                    if label not in values:
+                        v = raw.apply(lambda r:event_counter(r,(key.rsplit(".",1)[-1],)))
+                        if v.notna().any(): values[label]=v
+                c1,c2=st.columns(2)
+                search=c1.text_input("Search statistic names")
+                average=c2.toggle("Per appearance")
+                chosen=st.multiselect("Statistics to display",list(values.columns),default=defaults)
+                if search: chosen=[k for k in chosen if search.lower() in k.lower()]
+                rows=[]
+                for pid,g in f.groupby("player_id"):
+                    row={"Player":g.player_name.iloc[-1],"Position":g.position.mode().iloc[0] if not g.position.mode().empty else "—"}
+                    for k in chosen:
+                        v=values.loc[g.index,k]
+                        if k=="Pass Accuracy":
+                            a=attempts.loc[g.index]; b=values.loc[g.index,"Passes"]
+                            row[k]=100*b.sum()/a.sum() if a.notna().all() and b.notna().all() and a.sum()>0 else None
+                        else: row[k]=(v.mean() if average else v.sum()) if v.notna().all() else None
+                    rows.append(row)
+                st.dataframe(pd.DataFrame(rows).round(2),hide_index=True,use_container_width=True)
 
         # Head-to-head player comparisons use the same archived, structured performances.
 with tab_h2h:
@@ -1831,8 +1867,7 @@ with tab_h2h:
                         st.markdown(f'**🔴 {html.escape(str(names[first]))}: {winscore[0]} category wins**')
                     with score_right:
                         st.markdown(f'**🔵 {html.escape(str(names[second]))}: {winscore[1]} category wins**')
-                    st.caption(f'{known} comparable categories · ✓ winner · ✕ loser · = tie. '
-                               'Categories count equally; not an official EA player rating.')
+
                 if unavailable:
                     st.caption('Unavailable comparisons (incomplete recorded data): '+', '.join(unavailable))
                 if not battle_rows:
@@ -1840,7 +1875,7 @@ with tab_h2h:
 
 with tab_analytics:
     explorer_view = st.selectbox(
-        "Explore statistics", ["Match Report", "Statistics Explorer", "Advanced Analytics", "Deep Stats", "Raw Data"],
+        "Explore statistics", ["Match Report", "Deep Stats", "Raw Data"],
         key="explorer_view", help="Technical and advanced statistics live here."
     )
     if explorer_view == "Match Report":
@@ -1896,95 +1931,6 @@ with tab_analytics:
                 st.json({k: v for k, v in archived.items() if k.lower() not in ("matchid", "match_id")})
 
 
-    elif explorer_view == "Statistics Explorer":
-            st.subheader("Complete match statistics explorer")
-            st.caption("Available fields from stored EA player records. Opponents are kept separate from StereoHearts FC totals. Missing values are not treated as zero.")
-            side = st.radio("Players", ["StereoHearts FC", "Opponents"], horizontal=True, key="explorer_side")
-            if side == "StereoHearts FC":
-                explorer = all_performances.copy()
-            else:
-                try:
-                    explorer = pd.DataFrame(read_all_rows("opponent_player_stats", CLUB_ID, store))
-                except Exception as exc:
-                    explorer = pd.DataFrame()
-                    st.warning(f"Opponent table could not be loaded: {exc}")
-            if explorer.empty or "raw_data" not in explorer.columns:
-                st.info("No stored player records for this selection. Run the new EA sync first.")
-            else:
-                raw_rows = [v if isinstance(v, dict) else {} for v in explorer["raw_data"]]
-                flattened = pd.json_normalize(raw_rows, sep=".")
-                # Use the original row index to avoid mismatched joins.
-                flattened.index = explorer.index
-                all_keys = sorted(k for k in flattened.columns if k.rsplit(".", 1)[-1].lower() not in ("matchid", "match_id"))
-                st.metric("Available stored fields", len(all_keys))
-                search = st.text_input("Search statistic names", key="explorer_search")
-                candidates = [k for k in all_keys if search.lower() in k.lower()]
-                chosen = st.multiselect("Statistics to display", candidates, default=candidates[:min(8, len(candidates))], key="explorer_fields")
-                players = sorted(explorer.get("player_name", pd.Series(dtype=str)).dropna().astype(str).unique().tolist())
-                positions = sorted(explorer.get("position", pd.Series(dtype=str)).dropna().astype(str).unique().tolist())
-                c1, c2 = st.columns(2)
-                selected_players = c1.multiselect("Players", players, default=players, key="explorer_players")
-                selected_positions = c2.multiselect("Positions", positions, default=positions, key="explorer_positions")
-                filtered = explorer.loc[
-                    explorer["player_name"].astype(str).isin(selected_players)
-                    & explorer["position"].astype(str).isin(selected_positions)
-                ]
-                base_cols = [k for k in ("player_name", "position") if k in filtered.columns]
-                view = filtered[base_cols].join(flattened[chosen], how="left")
-                st.dataframe(view, use_container_width=True, hide_index=True)
-                st.download_button("Download selected statistics (CSV)", view.to_csv(index=False).encode("utf-8"),
-                                   file_name="stereohearts_statistics.csv", mime="text/csv")
-                with st.expander("Every available field name"):
-                    st.write(all_keys)
-            with st.expander("Archived full EA responses"):
-                st.caption("Full-column and raw-match snapshots are also archived in club_records. These can be inspected in Supabase or the Raw data tab.")
-
-        # Decoded EA match-event counters are archived inside match_player_stats.raw_data.
-        # No schema migration is required; unknown/missing event fields remain blank.
-    elif explorer_view == "Advanced Analytics":
-        st.subheader("Advanced player analytics")
-        st.caption("Per-90 figures require recorded playing time. Only archived performances are included.")
-        if all_performances.empty:
-            st.info("No archived player performances are available.")
-        else:
-            positions = sorted(all_performances["position"].unique().tolist())
-            chosen_positions = st.multiselect("Positions", positions, default=positions, key="advanced_positions")
-            minimum = st.number_input("Minimum appearances", min_value=1, max_value=1000, value=3, key="advanced_min")
-            frame = all_performances[all_performances["position"].isin(chosen_positions)].copy()
-            if frame.empty:
-                st.info("No performances match these filters.")
-            else:
-                frame = frame.sort_values("played_at", na_position="first")
-                summary = frame.groupby("player_id").agg(
-                    Player=("player_name", "last"), Appearances=("match_id", "nunique"), Goals=("goals", "sum"),
-                    Assists=("assists", "sum"), Minutes=("seconds_played", "sum"), Rating=("rating", "mean"),
-                    Rating_SD=("rating", "std"), Passes=("passes_made", "sum"), Pass_attempts=("pass_attempts", "sum"),
-                    Tackles=("tackles_made", "sum"), Tackle_attempts=("tackle_attempts", "sum"),
-                    Saves=("saves", "sum")
-                ).reset_index()
-                summary = summary[summary["Appearances"] >= minimum].copy()
-                if summary.empty:
-                    st.info("No players meet the minimum appearance requirement.")
-                else:
-                    summary["Minutes"] = summary["Minutes"] / 60
-                    # Only compute per-90 when every appearance has a usable positive duration.
-                    valid_time = frame.assign(ok=frame["seconds_played"].notna() & frame["seconds_played"].gt(0)).groupby("player_id")["ok"].all()
-                    summary["Complete time"] = summary["player_id"].map(valid_time).fillna(False)
-                    for field in ["Goals", "Assists", "Tackles", "Saves"]:
-                        summary[f"{field} / 90"] = (summary[field] * 90 / summary["Minutes"].replace(0, float("nan"))).where(summary["Complete time"]).round(2)
-                    summary["Goal contributions / 90"] = ((summary["Goals"] + summary["Assists"]) * 90 / summary["Minutes"].replace(0, float("nan"))).where(summary["Complete time"]).round(2)
-                    summary["Pass accuracy %"] = (100 * summary["Passes"] / summary["Pass_attempts"].replace(0, float("nan"))).round(1)
-                    summary["Tackle success %"] = (100 * summary["Tackles"] / summary["Tackle_attempts"].replace(0, float("nan"))).round(1)
-                    summary["Rating consistency (SD)"] = summary["Rating_SD"].round(2)
-                    summary["Average rating"] = summary["Rating"].round(2)
-                    ranking = st.selectbox("Rank by", ["Goal contributions / 90", "Goals / 90", "Assists / 90", "Average rating", "Pass accuracy %", "Tackle success %", "Rating consistency (SD)"], key="advanced_rank")
-                    ascending = ranking == "Rating consistency (SD)"
-                    show = ["Player", "Appearances", "Minutes", "Goals / 90", "Assists / 90", "Goal contributions / 90", "Average rating", "Rating consistency (SD)", "Pass accuracy %", "Tackle success %", "Tackles / 90", "Saves / 90"]
-                    st.dataframe(summary.sort_values(ranking, ascending=ascending, na_position="last")[show].round(2), use_container_width=True, hide_index=True)
-                    st.caption("Lower rating standard deviation means more consistent ratings. A blank per-90 value means missing or invalid playing-time data.")
-                    st.subheader("Performance by position")
-                    by_position = frame.groupby("position").agg(Appearances=("match_id", "count"), Goals=("goals", "sum"), Assists=("assists", "sum"), Average_rating=("rating", "mean")).reset_index()
-                    st.dataframe(by_position.rename(columns={"position": "Position", "Average_rating": "Average rating"}).round(2), use_container_width=True, hide_index=True)
     elif explorer_view == "Deep Stats":
         st.subheader("Deep match-event statistics")
         st.caption("Community-decoded EA event counters, collected from the latest sync onward. "
@@ -2059,7 +2005,7 @@ with tab_analytics:
 # Fixed awards are intentionally jokes and never presented as computed results.
 st.markdown('<style>\n.sh-award-card {box-shadow:0 5px 16px rgba(0,0,0,.10);transition:transform .15s ease;}\n.sh-award-card:hover {transform:translateY(-2px);}\n.sh-award-winner {letter-spacing:-.02em;}\n@media (max-width:700px) {.sh-awards-grid {gap:9px!important;}}\n</style>\n', unsafe_allow_html=True)
 
-with tab_snapshot:
+with tab_fun:
     st.subheader("Fun Stats")
     st.caption("Player awards based on archived match performances. Missing EA counters are never treated as zero.")
     genuine = []
@@ -2067,6 +2013,9 @@ with tab_snapshot:
         genuine.append((name, winner or "Not available", detail, score))
 
     perf = all_performances.copy()
+    fun_window=st.selectbox("Match window",["All Time","Last 10","Last 5","Last 3","Last 1"],key="fun_window")
+    if fun_window!="All Time" and not all_matches.empty:
+        perf=perf[perf.match_id.isin(all_matches.sort_values("played_at",ascending=False).head(int(fun_window.split()[-1])).match_id)].copy()
     if not perf.empty and not all_matches.empty:
         perf = perf.merge(all_matches[["match_id", "result_label"]].drop_duplicates("match_id"), on="match_id", how="left", suffixes=("", "_club"))
     def winner_from(series, highest=True):
@@ -2126,7 +2075,7 @@ with tab_snapshot:
             appearances = match_results.groupby("player_id")["match_id"].nunique()
             win_rate = match_results.assign(win=match_results["result_label"].eq("W").astype(float)).groupby("player_id")["win"].mean()
             name, score = winner_from(win_rate[appearances >= 5], highest=False)
-            add_award("The Curse", name, "Lowest win rate when playing · 5+ games", f"{score:.1%}" if score is not None else None)
+            add_award("Count Dookie", name, "Lowest win rate when playing · 5+ games", f"{score:.1%}" if score is not None else None)
             from itertools import combinations
             pair_results = {}
             for match_id, group in match_results.groupby("match_id"):
@@ -2140,9 +2089,9 @@ with tab_snapshot:
                 add_award("Dynamic Duo", f"{pname(pair[0])} & {pname(pair[1])}", f"Best shared win percentage across {games} matches; minimum ten together", f"{score:.1%}")
             else: add_award("Dynamic Duo")
         else:
-            add_award("The Curse"); add_award("Dynamic Duo")
+            add_award("Count Dookie"); add_award("Dynamic Duo")
     else:
-        for label in ("Main Character Syndrome", "Stormtrooper Award", "Purple Patch", "The Black Hole", "The Curse", "Dynamic Duo"):
+        for label in ("Main Character Syndrome", "Stormtrooper Award", "Purple Patch", "The Black Hole", "Count Dookie", "Dynamic Duo"):
             add_award(label)
     # Only an explicit first-time-goal event counter qualifies.
     first_time_keys = ("goalsFirstTime", "firstTimeGoals", "firstTimeGoalsScored", "firstTimeShotGoals", "128")
@@ -2164,29 +2113,16 @@ with tab_snapshot:
                   f"{score:.1%}" if score is not None else None)
     else:
         add_award("Tap-in Merchant", detail="Awaiting stored goalsFirstTime (event 128) data; minimum ten goals")
-    # Only award Comeback King if the match record explicitly identifies a comeback.
-    # A final score cannot establish whether the club was previously behind.
-    comeback_match_ids=set()
-    if not all_matches.empty:
-        for _,match in all_matches[all_matches["result_label"]=="W"].iterrows():
-            raw=match.get("raw_data")
-            if not isinstance(raw,dict):
-                continue
-            if raw.get("wasTrailing") is True or raw.get("cameFromBehind") is True or raw.get("comebackWin") is True:
-                comeback_match_ids.add(str(match["match_id"]))
-    if comeback_match_ids and not perf.empty:
-        relevant=perf[perf["match_id"].isin(comeback_match_ids)].dropna(subset=["goals","assists"])
-        if not relevant.empty:
-            relevant=relevant.assign(involvements=relevant["goals"]+relevant["assists"])
-            scores=relevant.groupby("player_id")["involvements"].sum()
-            winner,score=winner_from(scores)
-            add_award("Comeback King",winner,"Most recorded goal involvements in explicitly flagged comeback wins", f"{int(score)} contributions" if score is not None else None)
-        else:
-            add_award("Comeback King",detail="Comeback matches identified, but complete goal-contribution records unavailable")
+    if not perf.empty:
+        recoveries=perf.raw_data.apply(lambda r:event_counter(r,("possessionWonAttackingThird",)))
+        groups=recoveries.groupby(perf.player_id)
+        scores=groups.mean()[groups.count()>=5]
+        name,score=winner_from(scores)
+        add_award("Gegenpresser",name,"Most attacking-third recoveries per appearance · 5+ games",f"{score:.2f}" if score is not None else None)
     else:
-        add_award("Comeback King",detail="Awaiting reliable match data proving the club was behind before winning")
+        add_award("Gegenpresser")
     ordered = {name: (name, winner, detail, score) for name, winner, detail, score in genuine}
-    order = ["Main Character Syndrome", "Stormtrooper Award", "Purple Patch", "The Black Hole", "Tap-in Merchant", "Dynamic Duo", "The Curse", "Comeback King"]
+    order = ["Main Character Syndrome", "Stormtrooper Award", "Purple Patch", "The Black Hole", "Tap-in Merchant", "Dynamic Duo", "Count Dookie", "Gegenpresser"]
     awards = [ordered[name] for name in order]
     # Fixed-winner joke awards: gentle source-snapshot-driven fluctuations only.
     # The fingerprint is stable across page refreshes and different visitors.
@@ -2219,8 +2155,8 @@ with tab_snapshot:
         result = f'<div class="sh-award-score">Result: {esc(score)}</div>' if score is not None else ""
         icons = {"Main Character Syndrome":"⭐", "Stormtrooper Award":"🎯",
                  "Purple Patch":"📈", "The Black Hole":"🕳️", "Tap-in Merchant":"⚽",
-                 "Dynamic Duo":"🤝", "The Curse":"☁️", "The Tactical Genius":"🧠",
-                 "The Passenger":"🧳", "Ratings Farmer":"📊", "The Architect":"📐", "Comeback King":"👑"}
+                 "Dynamic Duo":"🤝", "Count Dookie":"☁️", "The Tactical Genius":"🧠",
+                 "The Passenger":"🧳", "Ratings Farmer":"📊", "The Architect":"📐", "Gegenpresser":"👑"}
         icon = icons.get(name, "🏆")
         return (
             f'<article class="sh-award-card">'
