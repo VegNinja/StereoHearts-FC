@@ -6,6 +6,8 @@ The existing Python sync and Streamlit app stay in the repository root. Run the 
 
 Use the existing stereohearts-fc Worker. In Settings → Build, choose v4-react as the production branch, set the root directory to v4, build command to npm run build and deploy command to npx wrangler deploy. Disable non-production builds for this Worker. The first deployment is safe without credentials and will show a setup message until both runtime secrets exist.
 
+If a build reports “root directory not found”, check the branch and commit shown on that build. The v4 directory exists on v4-react. Use a fresh build from that branch after changing production settings.
+
 In Worker Settings → Variables and Secrets, add the following as Secret values. Keep them out of build variables, version control, screenshots and chat.
 
 - CLUB_PASSWORD is a new, long random ASCII password shared only with invited club members. Sign in with the username club. To revoke shared access, rotate this password and deploy. Browsers may remember Basic authentication for the session.
