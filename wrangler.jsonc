@@ -1,0 +1,14 @@
+{
+  "name": "stereohearts-fc",
+  "main": "v4/worker.mjs",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    "directory": "./v4/dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "preview_urls": false,
+  "build": {
+    "command": "npm --prefix v4 ci --no-audit --no-fund && npm --prefix v4 run build"
+  }
+}
