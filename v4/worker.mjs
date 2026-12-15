@@ -1,8 +1,100 @@
 // Only these projections for this club can be read. No user-supplied queries.
 const api = 'https://dwsstahozfqnoxwdrhul.supabase.co/rest/v1/'
+// Numeric EA counters only. Never forward the raw player record.
+const counters = [
+  "aerialDuelsWonAttacking",
+  "aerialDuelsWonDefending",
+  "cleanSheet",
+  "cleanTackles",
+  "cornersConceded",
+  "cornersTaken",
+  "crossesBlocked",
+  "dangerousTackles",
+  "dribblesBeat",
+  "dribblesCarried",
+  "dribblesCompleted",
+  "dribblesSkillMoveBeat",
+  "feedbackBestOptionTaken",
+  "feedbackChoseToPass",
+  "feedbackGoodOptionTaken",
+  "feedbackNoGoodOption",
+  "feedbackPickYourPass",
+  "feedbackShouldHavePassedElsewhere",
+  "feedbackUseTheBall",
+  "firstTimePasses",
+  "flairPasses",
+  "foulsConceded",
+  "foulsConcededDefensiveThird",
+  "foulsWon",
+  "goalsFirstTime",
+  "goalsOffPost",
+  "goalsWeakFoot",
+  "goodDirectionSaves",
+  "inPosition",
+  "interceptions",
+  "offsidePasses",
+  "opponentsDispossessed",
+  "outOfPosition",
+  "outOfPositionSeverity1",
+  "outOfPositionSeverity2",
+  "outOfPositionSeverity3",
+  "outOfPositionSeverity4",
+  "outOfPositionSeverity5",
+  "passesCompleted",
+  "passesCompletedBackward",
+  "passesCompletedCross",
+  "passesCompletedDirectionUnknown",
+  "passesCompletedForward",
+  "passesCompletedLengthUnknown",
+  "passesCompletedLong",
+  "passesCompletedMedium",
+  "passesCompletedShort",
+  "passesCompletedSideways",
+  "passesFailed",
+  "passesFailedBackward",
+  "passesFailedCross",
+  "passesFailedDirectionUnknown",
+  "passesFailedForward",
+  "passesFailedLengthUnknown",
+  "passesFailedLong",
+  "passesFailedMedium",
+  "passesFailedShort",
+  "passesFailedSideways",
+  "penaltiesConceded",
+  "possessionLostAttackingThird",
+  "possessionLostDefensiveThird",
+  "possessionLostMiddleThird",
+  "possessionWonAttackingThird",
+  "possessionWonDefensiveThird",
+  "possessionWonMiddleThird",
+  "redCards",
+  "saves",
+  "secondAssists",
+  "secondsPlayed",
+  "shotsOffTarget",
+  "shotsOffTargetInsideBox",
+  "shotsOffTargetOutsideBox",
+  "shotsOnTarget",
+  "shotsOnTargetInsideBox",
+  "shotsOnTargetOutsideBox",
+  "shotsSaved",
+  "slidingTacklesWon",
+  "standingTacklesWon",
+  "switchesOfPlay",
+  "tackleAttempts",
+  "tacklesLost",
+  "tacklesWon",
+  "throughBallAssists",
+  "throughPasses",
+  "yellowCards",
+  "yellowCardsDelayed",
+  "yellowCardsImmediate"
+]
+const projection = counters.map((key,i)=>'c'+i+':raw_data->>'+key).join(',')
+const optional = v => v == null || v === '' || !Number.isFinite(+v) ? null : +v
 const fields = {
   matches: ['match_id::text,played_at,goals,result,match_type,opponent:raw_data->>opponentName,conceded:raw_data->>goalsAgainst','played_at,match_id'],
-  match_player_stats: ['match_id::text,player_name,position,rating,goals,assists,shots,passes_made,pass_attempts,tackles_made,first:raw_data->>goalsFirstTime,wa:raw_data->>possessionWonAttackingThird,wm:raw_data->>possessionWonMiddleThird,wd:raw_data->>possessionWonDefensiveThird,la:raw_data->>possessionLostAttackingThird,lm:raw_data->>possessionLostMiddleThird,ld:raw_data->>possessionLostDefensiveThird','match_id,player_id'],
+  match_player_stats: ['match_id::text,player_name,position,rating,goals,assists,shots,passes_made,pass_attempts,tackles_made,first:raw_data->>goalsFirstTime,wa:raw_data->>possessionWonAttackingThird,wm:raw_data->>possessionWonMiddleThird,wd:raw_data->>possessionWonDefensiveThird,la:raw_data->>possessionLostAttackingThird,lm:raw_data->>possessionLostMiddleThird,ld:raw_data->>possessionLostDefensiveThird,man_of_the_match,'+projection,'match_id,player_id'],
   club_records:['captured_at,skill:payload->>skillRating,gp:payload->>gamesPlayed','captured_at,id']
 }
 async function read(table,key,request){
@@ -32,7 +124,7 @@ export async function archive(key,request=fetch){
   for(const p of players){
     const id=String(p.match_id)
     if(!groups.has(id))groups.set(id,[])
-    groups.get(id).push([p.player_name,p.position||'Unknown',...[p.rating,p.goals,p.assists,p.shots,p.passes_made,p.pass_attempts,p.tackles_made,p.first,p.wa].map(num),num(p.wa)+num(p.wm)+num(p.wd),num(p.la)+num(p.lm)+num(p.ld)])
+    groups.get(id).push([p.player_name,p.position||'Unknown',...[p.rating,p.goals,p.assists,p.shots,p.passes_made,p.pass_attempts,p.tackles_made,p.first,p.wa].map(num),num(p.wa)+num(p.wm)+num(p.wd),num(p.la)+num(p.lm)+num(p.ld),optional(p.man_of_the_match),counters.map((_,i)=>optional(p['c'+i]))])
   }
   const g=matches.map(m=>{
     const lineup=groups.get(String(m.match_id))
@@ -41,7 +133,7 @@ export async function archive(key,request=fetch){
   })
   const ratings=records.filter(r=>r.skill!=null).map(r=>[r.captured_at,num(r.skill)])
   if(!g.length)throw Error('Empty archive')
-  return {g,ratings}
+  return {g,ratings,counters}
 }
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'}
 export default {
@@ -56,7 +148,7 @@ export default {
       return out
     }
     try{
-      const cacheKey=new Request(url.origin+'/api/club')
+      const cacheKey=new Request(url.origin+'/api/club?schema=2')
       const cached=await caches.default.match(cacheKey)
       if(cached)return new Response(cached.body,{headers:{...headers,'Content-Type':'application/json'}})
       const data=await archive(env.SUPABASE_SECRET_KEY)

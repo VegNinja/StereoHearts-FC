@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import worker,{archive} from './worker.mjs'
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare'
 const match={match_id:'100',opponent:'Test FC',goals:1,conceded:'0',played_at:'2026-12-03T01:00:00Z',result:'win',match_type:'leagueMatch'}
-const player={match_id:'100',player_name:'Test',rating:8,position:'forward',goals:1,assists:0,shots:2,passes_made:9,pass_attempts:10,tackles_made:1,first:1,wa:'2',wm:0,wd:2,la:3,lm:1,ld:0}
+const player={man_of_the_match:1,c0:"3",match_id:'100',player_name:'Test',rating:8,position:'forward',goals:1,assists:0,shots:2,passes_made:9,pass_attempts:10,tackles_made:1,first:1,wa:'2',wm:0,wd:2,la:3,lm:1,ld:0}
 const records={matches:[match],match_player_stats:[player],club_records:[{captured_at:match.played_at,skill:'1800'}]}
 test('read only the fixed club and combine all thirds',async()=>{
  const data=await archive('test',async(url,options)=>{
@@ -12,7 +12,10 @@ test('read only the fixed club and combine all thirds',async()=>{
   assert.equal(options.method,undefined)
   return Response.json(records[url.pathname.split('/').pop()])
  })
- assert.deepEqual(data.g[0][6][0].slice(-3),[2,4,4])
+ const row=data.g[0][6][0]
+ assert.deepEqual(row.slice(10,14),[2,4,4,1])
+ assert.equal(row[14].length,data.counters.length)
+ assert.deepEqual(row[14].slice(0,2),[3,null])
  assert.equal(data.ratings[0][1],1800)
 })
 test('reject incomplete syncs',async()=>{

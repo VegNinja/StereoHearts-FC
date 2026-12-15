@@ -14,3 +14,26 @@
 @media(max-width:640px){.scrollchart .axis{left:-49px}.scrollchart .plot{margin-left:50px}.scrollchart .plot.n5{margin-left:48px;margin-right:24px}.scrollchart .plot{height:158px}.radar{max-width:410px}}
 @media(max-width:640px){.eyebrow{font-size:.7rem;letter-spacing:.8px}.identity .sub{font-size:.72rem;gap:4px;flex-wrap:wrap}.identity .sub span{margin:0}.report b small{display:block}.report{font-size:.86rem}}
 .versus>div:first-child{align-items:center}.statlabel{text-align:center;line-height:1.25}.statlabel small{display:block;font-size:.75rem;margin-top:3px;color:#aaaebb;font-variant-numeric:tabular-nums}.compare .scaleNote{padding:18px 0 0}.versus .bars i{min-width:0;flex:1}.versus .bars span{display:block}
+
+.awards b{font:700 clamp(1.75rem,2.6vw,2.25rem)/1.05 Title;color:#ff5770;max-width:100%;overflow-wrap:anywhere}
+.awards strong{font-size:1.45rem}
+.awards small{min-height:0}
+.squadviews,.tools,.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.squadviews button,.actions button{border:1px solid var(--border);border-radius:10px;padding:10px 14px;font-weight:600;font-size:.88rem}
+.squadviews button[aria-pressed=true]{background:#cc1231;border-color:#ed2243}
+.squadviews+.controls{margin-top:-65px}
+.tools input{background:#101116;border:1px solid #383b45;border-radius:9px;padding:11px;color:white;font:inherit;min-width:0;flex:1 1 190px}
+.explorer summary{cursor:pointer;padding:16px 0;color:#ff637a;font-weight:600}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:10px;max-height:250px;overflow:auto;margin:16px 0}
+.choices label{display:flex;align-items:center;gap:6px;font-size:.88rem;cursor:pointer}
+.choices input{accent-color:var(--accent);width:17px;height:17px}
+.statScroll{overflow:auto}
+.explorer table{border-spacing:0;font-variant-numeric:tabular-nums;width:100%;font-size:.91rem;text-align:right}
+.explorer :is(th,td){padding:14px;white-space:nowrap;border-bottom:1px solid var(--border)}
+.explorer th{background:#202129;color:#c6cad6}
+.explorer th button{display:block;text-align:inherit;width:100%}
+.explorer th[aria-sort]:not([aria-sort=none]){color:#ff637a}
+.explorer :is(th,td):first-child{position:sticky;left:0;text-align:left;box-shadow:1px 0 var(--border);font-weight:700}
+.explorer td:first-child{background:#15161c}
+@media(max-width:840px){.squadviews+.controls{margin:0;height:auto;justify-self:stretch}}
+@media(max-width:640px){.squadviews button,.actions button{font-size:.8rem;padding:10px 8px;flex:auto;justify-content:center}.tools input{flex-basis:100%}.tools label{flex:auto}.tools select{width:100%}.explorer :is(th,td){padding:12px 8px;font-size:.8rem}.awards b{font-size:clamp(1.4rem,6.65vw,1.85rem)}.awards strong{font-size:1.2rem}}
