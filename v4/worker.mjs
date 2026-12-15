@@ -43,22 +43,12 @@ export async function archive(key,request=fetch){
   if(!g.length)throw Error('Empty archive')
   return {g,ratings}
 }
-async function allowed(auth,pass){
-  if(!auth?.startsWith('Basic '))return false
-  const hash=s=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))
-  const expected='Basic '+btoa('club:'+pass)
-  const [a,b]=await Promise.all([hash(auth),hash(expected)])
-  return crypto.subtle.timingSafeEqual(a,b)
-}
 const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer'}
 export default {
   async fetch(req,env,ctx){
     const url=new URL(req.url)
     if(!['GET','HEAD'].includes(req.method))return new Response(null,{status:405,headers})
-    if(!env.CLUB_PASSWORD || !env.SUPABASE_SECRET_KEY)return new Response('StereoHearts FC: setup pending. Configure the two Worker secrets.',{status:503,headers})
-    if(!await allowed(req.headers.get('authorization'),env.CLUB_PASSWORD)){
-      return new Response('Club sign-in required',{status:401,headers:{...headers,'WWW-Authenticate':'Basic realm="StereoHearts FC"'}})
-    }
+    if(!env.SUPABASE_SECRET_KEY)return new Response('StereoHearts FC: setup pending. Configure SUPABASE_SECRET_KEY.',{status:503,headers})
     if(url.pathname!=='/api/club'){
       const asset=await env.ASSETS.fetch(new Request(req.url,{method:req.method}))
       const out=new Response(asset.body,asset)
