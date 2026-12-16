@@ -1,6 +1,5 @@
 const labels=['Unknown','Shot Stopper','Sweeper Keeper','Progressor','Boss','Disruptor','Marauder','Recycler','Maestro','Creator','Spark','Magician','Finisher','Target']
-export const provisional=id=>[1,2,3,7,9,12].includes(id)
-export const buildName=id=>!id?'Unknown':(labels[id]||'ID '+id)+(provisional(id)?'*':'')
+export const buildName=id=>!id?'Unknown':(labels[id]||'ID '+id)
 
 export function sessions(games){
   const groups=[]

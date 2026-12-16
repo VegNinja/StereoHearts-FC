@@ -68,7 +68,7 @@ test('build IDs use match and player together and stay numeric',async()=>{
  })
  assert.deepEqual(data.g.map(m=>buildName(m[6][0][15])),['Disruptor','Unknown'])
  assert.equal(buildName(6),'Marauder')
- assert.equal(buildName(7),'Recycler*')
+ assert.equal(buildName(7),'Recycler')
  assert.ok(!JSON.stringify(data).includes('9900'))
 })
 test('performance summaries weight accuracy by attempts and handle single games',()=>{

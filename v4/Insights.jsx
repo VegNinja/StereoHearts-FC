@@ -1,6 +1,6 @@
 import React,{useState} from 'react'
 import {CalendarDays,Layers} from 'lucide-react'
-import {sessions,summaries,buildName,provisional} from './analysis.mjs'
+import {sessions,summaries,buildName} from './analysis.mjs'
 
 export function Sessions({games,names,stats,Panel,Select,Form,open,profile,dateText,clock}){
   const [index,set]=useState(0)
@@ -34,7 +34,7 @@ export function Sessions({games,names,stats,Panel,Select,Form,open,profile,dateT
   </Panel>
 }
 
-export function Builds({personal,id,names,Panel,Select,stats}){
+export function Builds({personal,id,Panel,Select,stats}){
   const [mode,set]=useState('Attack')
   if(!personal.length)return null
   const rows=summaries(personal,p=>p.id===id?p.build??null:undefined).sort((a,b)=>b.n-a.n)
@@ -43,6 +43,5 @@ export function Builds({personal,id,names,Panel,Select,stats}){
     <div className="insrow build"><small>Build</small><small>Apps</small><small>Rating</small>{(attack?['G/G','A/G','Win %']:['Pass %','Won/G','Lost/G']).map(k=><small key={k}>{k}</small>)}</div>
     {rows.map(r=><div className="insrow build" key={String(r.id)}><b>{buildName(r.id)}</b><span>{r.n}</span><b>{r.rating.toFixed(2)}</b>
       {(attack?[(r.goals/r.n).toFixed(2),(r.assists/r.n).toFixed(2),stats(r.games).rate]:[r.pass,r.won.toFixed(2),r.lost.toFixed(2)]).map((v,i)=><span key={i}>{v}</span>)}</div>)}
-    <p>{names[id]} · {attack?'Goals and assists per appearance, plus team win rate.':'Pass completion and possession won and lost per appearance.'}{rows.some(r=>provisional(r.id))?' * Provisional name.':''}</p>
   </Panel>
 }
