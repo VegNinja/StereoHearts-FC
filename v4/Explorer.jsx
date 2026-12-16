@@ -53,7 +53,15 @@ export function Explorer({games,names,mainRole,Select,counters}){
       <input type="search" aria-label="Search statistics" placeholder="Search all statistics" value={query} onChange={e=>search(e.target.value)}/>
       <Select label="Match window" items={['All games','Last 10','Last 5','Last 3','Last 1']} value={window} set={setWindow}/>
       <Select label="Archetype" items={['All archetypes',...options]} value={selected} set={setKind}/>
-      <Select label="Display" items={['Totals','Per appearance']} value={mode} set={setMode}/>
+      <div className="squadviews" role="group" aria-label="Display"
+        style={{flex:'1 0 215px',maxWidth:'100%',flexWrap:'nowrap',gap:0}}>
+        {['Totals','Per appearance'].map((option,i)=>
+          <button key={option} type="button" aria-pressed={mode===option}
+            style={{flex:i?3:2,justifyContent:'center',minHeight:44,fontSize:'.84rem',
+              padding:'8px 6px',borderRadius:i?'0 9px 9px 0':'9px 0 0 9px'}}
+            onClick={()=>setMode(option)}>{option}</button>
+        )}
+      </div>
     </div>
     <details><summary>Choose statistics · {chosen.length} selected</summary>
       <div className="actions"><button onClick={()=>choose(defaults)}>Defaults</button><button onClick={()=>choose(all)}>Select all</button><button onClick={()=>choose([])}>Clear</button></div>
