@@ -24,7 +24,7 @@ export function summaries(games,key){
   return [...groups.values()].map(({id,games,players})=>{
     const n=players.length,total=k=>players.reduce((s,p)=>s+p[k],0)
     const passes=total('attempts')
-    return {id,games,n,rating:total('rating')/n,goals:total('goals'),assists:total('assists'),
+    return {id,games,players,n,rating:total('rating')/n,goals:total('goals'),assists:total('assists'),
       pass:passes?Math.round(total('passes')*100/passes)+'%':'—',won:total('won')/n,lost:total('lost')/n,
       delta:n>1?players.at(-1).rating-players[0].rating:null}
   })

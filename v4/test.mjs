@@ -80,3 +80,26 @@ test('performance summaries weight accuracy by attempts and handle single games'
  assert.equal(r.rating,7.5)
  assert.equal(summaries(games.slice(1),p=>p.id)[0].delta,null)
 })
+
+import {playerMetric,splitByBuild} from './archetypeStats.mjs'
+
+test('separate matches by presence, counting duplicates once and skipping unknown absences',()=>{
+ const duo={pool:[{build:5},{build:5}]}, other={pool:[{build:8}]}
+ const partial={pool:[{build:null},{build:7}]}
+ assert.deepEqual(splitByBuild([duo,other,partial],5),[[duo],[other]])
+ assert.deepEqual(splitByBuild([duo,other,partial],7),[[partial],[duo,other]])
+ assert.deepEqual(splitByBuild([duo],5),[[duo],[]])
+})
+
+test('player statistics are per appearance on the chosen build, never per club match',()=>{
+ const app={id:0,build:7,passes:8,attempts:10,rating:7,goals:1,assists:2,won:3,lost:1,extra:[2,3,4,5,6]}
+ const games=[{pool:[app,{...app,id:1}]},{pool:[{...app,passes:2,attempts:2,extra:[1,0,2,0,0]}]},
+   {pool:[{...app,build:10,extra:[100,100,100,100,100]}]}]
+ const [row]=summaries(games,p=>p.build===7?p.id:undefined)
+ const keys=['saves','aerialDuelsWonDefending','interceptions','passesCompletedForward','tacklesWon']
+ const expected=['1.50','1.50','2.50','1.50','3.00','3.00','3.00','83%','2.00','3.00','3.00','3.00','3.00']
+ expected.forEach((value,index)=>assert.equal(playerMetric(index+1,keys).format(row),value,buildName(index+1)))
+ assert.equal(playerMetric(7,keys).label,'Interceptions/G')
+ assert.equal(playerMetric(7,[]).format(row),'—')
+ assert.equal(playerMetric(7,keys).format({players:[app,{extra:[]}]}),'—')
+})
