@@ -1,15 +1,22 @@
 import React,{useState} from 'react'
+import {buildName} from './analysis.mjs'
 
 const defaults=['Goals','Assists','Second Assists','Possession Won','Possession Lost','Passes','Pass Accuracy','Man of the Match','Feedback Choose to Pass']
 const label=key=>key==='feedbackChoseToPass'?'Feedback Choose to Pass':key.replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase())
 
 export function Explorer({games,names,mainRole,Select,counters}){
   const [window,setWindow]=useState('All games')
+  const [kind,setKind]=useState('All archetypes')
   const [mode,setMode]=useState('Totals')
   const [query,search]=useState('')
   const [chosen,choose]=useState(defaults)
   const [sort,order]=useState(['Apps',-1])
-  const matches=games.slice(-Number(window.split(' ')[1])||0)
+  const options=[...new Set(games.flatMap(m=>m.pool.map(p=>buildName(p.build))))].sort()
+  const selected=options.includes(kind)?kind:'All archetypes'
+  const recent=games.slice(-Number(window.split(' ')[1])||0)
+  const matches=selected==='All archetypes'?recent:recent.map(m=>({
+    ...m,pool:m.pool.filter(p=>buildName(p.build)===selected)
+  })).filter(m=>m.pool.length)
   const fields={
     Goals:p=>p.goals,Assists:p=>p.assists,Passes:p=>p.passes,
     'Man of the Match':p=>p.motm,'Possession Won':p=>p.won,'Possession Lost':p=>p.lost,
@@ -45,6 +52,7 @@ export function Explorer({games,names,mainRole,Select,counters}){
     <div className="tools">
       <input type="search" aria-label="Search statistics" placeholder="Search all statistics" value={query} onChange={e=>search(e.target.value)}/>
       <Select label="Match window" items={['All games','Last 10','Last 5','Last 3','Last 1']} value={window} set={setWindow}/>
+      <Select label="Archetype" items={['All archetypes',...options]} value={selected} set={setKind}/>
       <Select label="Display" items={['Totals','Per appearance']} value={mode} set={setMode}/>
     </div>
     <details><summary>Choose statistics · {chosen.length} selected</summary>
@@ -53,12 +61,13 @@ export function Explorer({games,names,mainRole,Select,counters}){
         onChange={e=>choose(e.target.checked?[...chosen,k]:chosen.filter(x=>x!==k))}/>{k}</label>)}</div>
     </details>
     {query.trim()&&<p>{found.length?'Showing all matches for your search. Clear it to return to selected columns.':'No matching statistics.'}</p>}
+    {!rows.length?<p>No matching appearances. Try another archetype or a longer match window.</p>:
     <div className="statScroll" tabIndex={0}><table aria-label="Squad statistics">
       <thead><tr>{columns.map(k=><th key={k} aria-sort={key!==k?'none':dir===1?'ascending':'descending'}>
         <button onClick={()=>order([k,key===k?-dir:k==='Player'||k==='Position'?1:-1])}>{k}{key===k?(dir===1?' ↑':' ↓'):''}</button>
       </th>)}</tr></thead>
       <tbody>{rows.map(r=><tr key={r.Player}>{columns.map(k=><td key={k}>{format(k,r[k])}</td>)}</tr>)}</tbody>
-    </table></div>
-    <p>{matches.length} club {matches.length===1?'match':'matches'} · Scroll across for more stats. Tap a heading to sort. A dash means data is unavailable.</p>
+    </table></div>}
+    {!!rows.length&&<p>{matches.length} {selected==='All archetypes'?'club':'matching club'} {matches.length===1?'match':'matches'} · Scroll across for more stats. Tap a heading to sort. A dash means data is unavailable.</p>}
   </section>
 }

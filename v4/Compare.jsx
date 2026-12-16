@@ -20,7 +20,13 @@ const rows=picks.map(i=>data[i]).filter(x=>x.n),max=labels.map((_,i)=>i===2?1:Ma
 const point=(i,r)=>[180+Math.sin(Math.PI*i/3)*r,144-Math.cos(Math.PI*i/3)*r],poly=r=>labels.map((_,i)=>point(i,r).join(',')).join(' ')
 const x=data[a],y=data[b],both=x.n&&y.n,has=(m,id)=>m.pool.some(p=>p.id===id&&fits(p))
 const score=(l,r)=>l.battle.filter((v,i)=>+v.toFixed(2)>+r.battle[i].toFixed(2)).length
-return <><div className="controls compareFilters"><Select label="Archetype" value={kind} set={filterBuild} items={[...new Set(["All archetypes",...options,kind])]}/><Select label="Position" value={role} set={setRole} items={['All positions','Forward','Midfielder','Defender','Goalkeeper']}/><Select label="Appearance window" value={period} set={change} items={['All games','Last 10','Last 5','Last 3','Last 1']}/></div>
+const archetypeControl=<Select label="Archetype" value={kind} set={filterBuild} items={[...new Set(["All archetypes",...options,kind])]}/>
+const windowControl=<Select label="Appearance window" value={period} set={change} items={['All games','Last 10','Last 5','Last 3','Last 1']}/>
+return <><div className="controls compareFilters">
+  {duel?archetypeControl:windowControl}
+  <Select label="Position" value={role} set={setRole} items={['All positions','Forward','Midfielder','Defender','Goalkeeper']}/>
+  {duel?windowControl:archetypeControl}
+</div>
 {duel?<><section className="compare"><header>{picker(a,A,b,B)}<b>VS</b>{picker(b,B,a,A)}</header>
 <div className="duelscore"><small>{x.n} apps</small>{both?<strong>{score(x,y)} – {score(y,x)}</strong>:null}<small>{y.n} apps</small></div>
 {both?['Goals / game','Assists / game','Tackles / game','Pass completion','Match rating','Win rate'].map((label,i)=>{
