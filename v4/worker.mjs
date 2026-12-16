@@ -94,14 +94,19 @@ const projection = counters.map((key,i)=>'c'+i+':raw_data->>'+key).join(',')
 const optional = v => v == null || v === '' || !Number.isFinite(+v) ? null : +v
 const fields = {
   matches: ['match_id::text,played_at,goals,result,match_type,opponent:raw_data->>opponentName,conceded:raw_data->>goalsAgainst','played_at,match_id'],
-  match_player_stats: ['match_id::text,player_name,position,rating,goals,assists,shots,passes_made,pass_attempts,tackles_made,first:raw_data->>goalsFirstTime,wa:raw_data->>possessionWonAttackingThird,wm:raw_data->>possessionWonMiddleThird,wd:raw_data->>possessionWonDefensiveThird,la:raw_data->>possessionLostAttackingThird,lm:raw_data->>possessionLostMiddleThird,ld:raw_data->>possessionLostDefensiveThird,man_of_the_match,'+projection,'match_id,player_id'],
+  match_player_stats: ['player_id::text,match_id::text,player_name,position,rating,goals,assists,shots,passes_made,pass_attempts,tackles_made,first:raw_data->>goalsFirstTime,wa:raw_data->>possessionWonAttackingThird,wm:raw_data->>possessionWonMiddleThird,wd:raw_data->>possessionWonDefensiveThird,la:raw_data->>possessionLostAttackingThird,lm:raw_data->>possessionLostMiddleThird,ld:raw_data->>possessionLostDefensiveThird,man_of_the_match,'+projection,'match_id,player_id'],
+  builds:['match_id:payload->>matchId,player_id:payload->>playerId,build:payload->>archetypeid','captured_at,id'],
   club_records:['captured_at,skill:payload->>skillRating,gp:payload->>gamesPlayed','captured_at,id']
 }
 async function read(table,key,request){
   const [select,order]=fields[table]
-  const url=new URL(table,api)
+  const url=new URL(table==='builds'?'club_records':table,api)
   url.search=new URLSearchParams({select,order,club_id:'eq.400349',limit:500})
   if(table==='club_records')url.searchParams.set('record_type','eq.overall_stats')
+  if(table==='builds'){
+    url.searchParams.set('record_type','eq.full_match_players')
+    url.searchParams.set('payload->>clubId','eq.400349')
+  }
   const rows=[]
   for(let i=0;i<40;i++){
     url.searchParams.set('offset',rows.length)
@@ -119,12 +124,14 @@ function num(v){
   return +v
 }
 export async function archive(key,request=fetch){
-  const [matches,players,records]=await Promise.all(Object.keys(fields).map(t=>read(t,key,request)))
+  const [matches,players,builds,records]=await Promise.all(Object.keys(fields).map(t=>
+    t==='builds'?read(t,key,request).catch(()=>{console.error('Archetypes unavailable');return []}):read(t,key,request)))
+  const lookup=new Map(builds.map(b=>[b.match_id+':'+b.player_id,optional(b.build)]))
   const groups=new Map()
   for(const p of players){
     const id=String(p.match_id)
     if(!groups.has(id))groups.set(id,[])
-    groups.get(id).push([p.player_name,p.position||'Unknown',...[p.rating,p.goals,p.assists,p.shots,p.passes_made,p.pass_attempts,p.tackles_made,p.first,p.wa].map(num),num(p.wa)+num(p.wm)+num(p.wd),num(p.la)+num(p.lm)+num(p.ld),optional(p.man_of_the_match),counters.map((_,i)=>optional(p['c'+i]))])
+    groups.get(id).push([p.player_name,p.position||'Unknown',...[p.rating,p.goals,p.assists,p.shots,p.passes_made,p.pass_attempts,p.tackles_made,p.first,p.wa].map(num),num(p.wa)+num(p.wm)+num(p.wd),num(p.la)+num(p.lm)+num(p.ld),optional(p.man_of_the_match),counters.map((_,i)=>optional(p['c'+i])),lookup.get(id+':'+p.player_id)??null])
   }
   const g=matches.map(m=>{
     const lineup=groups.get(String(m.match_id))
@@ -148,7 +155,7 @@ export default {
       return out
     }
     try{
-      const cacheKey=new Request(url.origin+'/api/club?schema=2')
+      const cacheKey=new Request(url.origin+'/api/club?schema=3')
       const cached=await caches.default.match(cacheKey)
       if(cached)return new Response(cached.body,{headers:{...headers,'Content-Type':'application/json'}})
       const data=await archive(env.SUPABASE_SECRET_KEY)

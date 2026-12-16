@@ -37,3 +37,33 @@
 .explorer td:first-child{background:#15161c}
 @media(max-width:840px){.squadviews+.controls{margin:0;height:auto;justify-self:stretch}}
 @media(max-width:640px){.squadviews button,.actions button{font-size:.8rem;padding:10px 8px;flex:auto;justify-content:center}.tools input{flex-basis:100%}.tools label{flex:auto}.tools select{width:100%}.explorer :is(th,td){padding:12px 8px;font-size:.8rem}.awards b{font-size:clamp(1.4rem,6.65vw,1.85rem)}.awards strong{font-size:1.2rem}}
+
+.insights{padding-bottom:8px}
+.insights header{gap:6px;flex-wrap:wrap}
+.night{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0 18px}
+.night>div{min-width:0}
+.night strong{font-size:1.85rem;display:block;margin-bottom:3px}
+.night .form{flex-wrap:wrap}
+.night .form button{flex:none}
+.mvp{text-align:right}
+.mvp button{font:1.7rem Title;color:#ff5871;margin-left:auto;overflow-wrap:anywhere;display:block;max-width:100%}
+.insights summary{border-top:1px solid var(--border);padding:14px 0;cursor:pointer;color:#dce0eb;font-size:.9rem;font-weight:600}
+.insights summary::marker{color:var(--accent)}
+.insrow{display:grid;grid-template-columns:2fr repeat(3,1fr) 1.25fr 1.35fr;width:100%;align-items:center;text-align:right;padding:12px 0;gap:5px;border-top:1px solid var(--border);font-size:.92rem;font-variant-numeric:tabular-nums}
+.insrow>:first-child{text-align:left;overflow-wrap:anywhere}
+.insrow.build{grid-template-columns:2fr .85fr 1.15fr repeat(3,1fr)}
+.insrow.trend{grid-template-columns:1.5fr repeat(3,1fr)}
+.insights p{font-size:.8rem;padding:8px 0 12px}
+@media(max-width:600px){
+.insights h2{font-size:1.28rem;gap:5px}
+.insights select{font-size:.76rem}
+.insrow,.insrow small{font-size:clamp(.67rem,3vw,.85rem)}
+.insrow{gap:3px;grid-template-columns:2.55fr .9fr .6fr .6fr 1.17fr 1.3fr}
+.insrow.build{grid-template-columns:1.9fr .85fr 1.15fr repeat(3,1fr)}
+.night{flex-wrap:wrap;align-items:flex-start}
+.night small{font-size:.72rem}
+.night strong,.mvp button{font-size:1.45rem}
+.mvp{margin-left:auto}
+.night .form button{width:23px}
+}
+@media(max-width:440px){nav{display:grid;grid-template-columns:1.14fr 1.2fr 1.03fr .85fr}nav button{font-size:min(2.87vw,.78rem)}}
