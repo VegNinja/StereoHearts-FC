@@ -49,14 +49,14 @@ function Form({ms,open}){return <div className="form">{ms.map(m=><button key={m.
 function Panel({title,icon:Icon,action,children,cls=''}){return <section className={cls}><header><h2><Icon/>{title}</h2>{action}</header>{children}</section>}
 function Chart({games,open}){
 const [range,set]=use(games.length<=5?'All syncs':'Last 10'),[idx,hover]=use(null),ms=games.slice(-Number(range.split(' ')[1])||0),last=ms.at(-1),diff=last.skill-ms[0].skill,lo=Math.floor((Math.min(...ms.map(x=>x.skill))-5)/20)*20,step=Math.ceil((Math.max(...ms.map(x=>x.skill))-lo+4)/40)*10
-const trendColor=n=>n>0?'#41d89c':n<0?'#ff4961':'#ffcf40'
-const m=ms[idx]||last,color=trendColor(diff),change=idx===null?diff:m.delta,base=idx===null?ms[0].skill:m.skill-change
-const percentage=base>0?' ('+signed(+(100*change/base).toFixed(1))+'%)':''
+const trendColor=(delta,start)=>Math.abs(delta)<=start*0.005?'#ffcf40':delta>0?'#41d89c':'#ff4961'
+const m=ms[idx]||last,color=trendColor(diff,ms[0].skill),change=idx===null?diff:m.delta,base=idx===null?ms[0].skill:m.skill-change
+const percentage=base>0?' ('+signed(+(100*change/base).toFixed(2))+'%)':''
 const scroll=React.useRef(null)
 React.useLayoutEffect(()=>{const box=scroll.current;box.scrollLeft=box.scrollWidth},[range,games.at(-1).skill])
 let X=i=>i*500/(Math.max(1,ms.length-1)),Y=m=>154-(m.skill-lo)*36/step,path=ms.map((m,i)=>(i?'L':'M')+X(i)+' '+Y(m)).join(' ')
 return <Panel cls="chart" title="Skill rating" icon={Activity} action={<Select label="Rating period" items={games.length<=5?['All syncs']:['Last 5','Last 10','All syncs']} value={range} set={v=>{hover(null);set(v)}}/>}>
-<div className="line" style={{flexWrap:'wrap'}}><strong>{fmt(m.skill)}</strong><b style={{color:trendColor(change)}}>{change>0?<TrendingUp size={17}/>:change<0?<TrendingDown size={17}/>:<span aria-label="Unchanged">→</span>}{signed(change)}{percentage}</b><small>{idx===null?'across '+ms.length+' syncs':m.date+' · '+clock(m.t)}</small></div>
+<div className="line" style={{flexWrap:'wrap'}}><strong>{fmt(m.skill)}</strong><b style={{color:trendColor(change,base)}}>{change>0?<TrendingUp size={17}/>:change<0?<TrendingDown size={17}/>:<span aria-label="Unchanged">→</span>}{signed(change)}{percentage}</b><small>{idx===null?'across '+ms.length+' syncs':m.date+' · '+clock(m.t)}</small></div>
 <style>{`.chart .scrollchart .dot:after{background:var(--trend)}.chart .scrollchart .dot.active:after{box-shadow:0 0 0 5px var(--halo)}.chart .scrollchart .dot:hover .pointval{color:var(--trend)}`}</style>
 <div className="scrollchart" style={{"--trend":color,"--halo":color+"33"}} ref={scroll} tabIndex={0} aria-label="Skill rating by sync, scroll horizontally for earlier dates"><div style={{minWidth:((ms.length-1)*49+84)+'px'}}><div className={"plot n"+ms.length} onMouseLeave={()=>hover(null)}><svg viewBox="0 0 500 164" preserveAspectRatio="none"><defs><linearGradient id="fill" x2="0" y2="1"><stop stopColor={color} stopOpacity=".4"/><stop offset="1" stopColor={color} stopOpacity="0"/></linearGradient></defs>{[0,1,2,3,4].map(i=><path key={i} d={'M0 '+(10+i*36)+'h500'} stroke="#34363c" strokeDasharray="4 4"/>)}{ms.length>1&&<path d={path+' L500 164 H0Z'} fill="url(#fill)"/>}<path d={path} fill="none" stroke={color} strokeWidth="3" strokeLinejoin="round" vectorEffect="non-scaling-stroke"/></svg>
 {[0,1,2,3,4].map(i=><span className="axis" key={i} style={{top:(154-i*36)/1.64+'%'}}>{fmt(lo+step*i)}</span>)}
