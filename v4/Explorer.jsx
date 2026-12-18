@@ -1,7 +1,7 @@
 import React,{useState} from 'react'
 import {buildName} from './analysis.mjs'
 
-const defaults=['Goals','Assists','Second Assists','Possession Won','Possession Lost','Passes','Pass Accuracy','Man of the Match','Feedback Choose to Pass']
+const defaults=['Win Rate','Goals','Assists','Second Assists','Possession Won','Possession Lost','Passes','Pass Accuracy','Man of the Match','Feedback Choose to Pass']
 const label=key=>key==='feedbackChoseToPass'?'Feedback Choose to Pass':key.replace(/([a-z0-9])([A-Z])/g,'$1 $2').replace(/^./,c=>c.toUpperCase())
 
 export function Explorer({games,names,mainRole,Select,counters}){
@@ -24,19 +24,24 @@ export function Explorer({games,names,mainRole,Select,counters}){
     TESTpossessionLost:p=>p.attempts>=p.passes?p.lost+p.attempts-p.passes:null,
     'Pass Accuracy':p=>p.passes,'Pass Attempts':p=>p.attempts,'Tackles Made':p=>p.tackles,
     Shots:p=>p.shots,Rating:p=>p.rating,
-    ...Object.fromEntries(counters.map((k,i)=>[label(k),p=>p.extra?.[i]]))
+    ...Object.fromEntries(counters.map((k,i)=>[label(k),p=>p.extra?.[i]])),
+    'Win Rate':p=>p.win
   }
   const all=Object.keys(fields).sort()
   const found=all.filter(k=>k.toLowerCase().includes(query.trim().toLowerCase()))
   const stats=query.trim()?found:chosen.filter(k=>fields[k])
   const columns=['Player','Position','Apps',...stats]
   const rows=names.flatMap((name,id)=>{
-    const apps=matches.flatMap(m=>m.pool.filter(p=>p.id===id))
+    const apps=matches.flatMap(m=>m.pool.filter(p=>p.id===id).map(p=>({...p,win:m.w})))
     if(!apps.length)return []
     const row={Player:name,Position:mainRole(matches,id),Apps:apps.length}
     for(const k of stats){
       const values=apps.map(fields[k])
       const total=values.reduce((a,b)=>a+b,0)
+      if(k==='Win Rate'){
+        row[k]=100*total/apps.length
+        continue
+      }
       const attempts=apps.reduce((a,p)=>a+p.attempts,0)
       row[k]=values.some(v=>v==null)?null:k==='Pass Accuracy'?
         (attempts?total*100/attempts:null):total/(mode==='Totals'?1:apps.length)
@@ -47,7 +52,7 @@ export function Explorer({games,names,mainRole,Select,counters}){
   rows.sort((a,b)=>a[key]==null?Number(b[key]!=null):b[key]==null?-1:
     dir*(typeof a[key]==='string'?a[key].localeCompare(b[key]):a[key]-b[key]))
   const format=(k,v)=>v==null?'—':typeof v==='string'?v:
-    v.toLocaleString('en-GB',{maximumFractionDigits:2})+(k==='Pass Accuracy'?'%':'')
+    v.toLocaleString('en-GB',{maximumFractionDigits:2})+(k==='Pass Accuracy'||k==='Win Rate'?'%':'')
   return <section className="explorer">
     <div className="tools">
       <input type="search" aria-label="Search statistics" placeholder="Search all statistics" value={query} onChange={e=>search(e.target.value)}/>
