@@ -33,7 +33,7 @@ const res=result[0].toUpperCase()
 const pool=players.map(([name,position,rating,goals,assists,shots,passes,attempts,tackles,first,high,won,lost,motm,extra,build])=>({id:names.indexOf(name),role:position[0].toUpperCase()+position.slice(1),rating,goals,assists,shots,passes,attempts,tackles,first,high,won,lost,motm,extra,build}))
 return {t,opp,gf,ga,res,date:dateText(t),type:({leagueMatch:'League',playoffMatch:'Playoffs',friendlyMatch:'Friendly'})[type]||type,pool,w:+(res==='W'),d:+(res==='D'),l:+(res==='L')}
 })
-const limits=[2,1.5,3,100,10,100]
+
 const fixtures=s=>allGames.filter(m=>!s||periodOf(m.t)===s).map((m,i)=>({...m,i}))
 function mainRole(ms,id){
 let roles=ms.flatMap(m=>m.pool.filter(p=>p.id===id).map(p=>p.role))
@@ -94,7 +94,7 @@ return <><div className="top"><div className="wrap bar"><button className="brand
 {page===5&&<div className="squadviews">{['Squad radar','Archetype Compare','Statistics Explorer'].map((v,i)=><button key={v} aria-pressed={squadView===i} onClick={()=>setSquadView(i)}>{v}</button>)}</div>}
 {page===5&&squadView===1&&<Archetypes {...{games,names,Panel,Select,profile,results,stats,Shirt}} counters={archive.counters||[]}/>}
 {page===5&&squadView===2&&<Explorer {...{games,names,mainRole,Select}} counters={archive.counters||[]}/>}
-{(page===2||page===5&&squadView===0)&&<Compare {...{kind,filterBuild,limits,games,names,Panel,Select,comparison,a,b,picker,A,B,period,change,role,setRole,picks,setPicks}} duel={page===2}/>}
+{(page===2||page===5&&squadView===0)&&<Compare counters={archive.counters||[]} {...{kind,filterBuild,games,names,Panel,Select,comparison,a,b,picker,A,B,period,change,role,setRole,picks,setPicks}} duel={page===2}/>}
 {page===3&&<Panel title="Match history" icon={CalendarDays} action={<Select label="Filter results" items={['All results','Wins','Draws','Losses']} value={filter} set={setFilter}/>}>{results(ms.filter(m=>filter[0]==='A'||filter[0]===m.res))}</Panel>}
 {page===4&&<div className="awards">{awards.map(([title,desc,i,value,j],k)=><button key={title} disabled={i==null} onClick={()=>j!=null?duel(i,j):profile(i)}><span className="emoji">{['⭐','🎯','📈','🕳️','⚽','🤝','☁️','👑','🧠','🧳','📊','📐'][k]}</span><h2>{title}</h2><b>{names[i]||'—'}{j!=null&&<><br/>&amp; {names[j]}</>}</b><strong>{value}</strong><small>{desc}</small></button>)}</div>}
 <footer>StereoHearts FC · v4.2 · Archived matches through {games.at(-1).date} {new Date(games.at(-1).t).getUTCFullYear()}</footer></main>

@@ -5,7 +5,7 @@ const colors=['#ff405c','#69b7ff','#42dbad','#ffc658','#c498ff','#fb8f4e']
 const sum=(a,k)=>a.reduce((n,x)=>n+x[k],0)
 const labels=['Goals','Assists','Conversion','Poss. lost','Poss. won','Passes']
 const show=(x,i)=>x==null?'—':i===2?Math.round(x*100)+'%':x.toFixed(2)
-export function Compare({kind,filterBuild,limits,games,names,Panel,Select,comparison,duel,a,b,A,B,period,change,role,setRole,picks,setPicks}){
+export function Compare({kind,filterBuild,counters,games,names,Panel,Select,comparison,duel,a,b,A,B,period,change,role,setRole,picks,setPicks}){
 const [axis,setAxis]=useState(0)
 const options=[...new Set(games.flatMap(m=>m.pool.map(p=>buildName(p.build))))].sort()
 const all='All archetypes'
@@ -59,18 +59,38 @@ function side(id,i){
 const fits=(p,build)=>build===all||buildName(p.build)===build
 const filtered=selected.some(k=>k!==all)||role!=='All positions'
 const count=Number(period.split(' ')[1])||Infinity
+const second=counters.indexOf('secondAssists'),interceptions=counters.indexOf('interceptions')
+const metrics=[
+  {label:'Goals / game',key:'goals',min:2},
+  {label:'Assists / game',key:'assists',min:1.5},
+  {label:'Second assists / game',counter:second,min:1},
+  {label:'Tackles / game',key:'tackles',min:3},
+  {label:'Interceptions / game',counter:interceptions,min:1},
+  {label:'Possession lost / game',key:'lost',min:1,lower:true},
+  {label:'Pass completion',limit:100,unit:'%',calc:list=>sum(list,'attempts')?100*sum(list,'passes')/sum(list,'attempts'):NaN},
+  {label:'Match rating',key:'rating',limit:10},
+  {label:'Win rate',limit:100,unit:'%',calc:list=>100*sum(list,'w')/list.length}
+]
 function summary(id,build){
 const name=names[id]
 const list=eligible.filter(p=>p.id===id&&fits(p,build)).slice(-count)
 let n=list.length,val=k=>sum(list,k)/n,rate=sum(list,'shots')?sum(list,'goals')/sum(list,'shots'):null
-return {name,id,n,values:n?[val('goals'),val('assists'),rate,val('lost'),val('won'),val('passes')]:[],battle:n?[val('goals'),val('assists'),val('tackles'),sum(list,'attempts')?sum(list,'passes')/sum(list,'attempts')*100:NaN,val('rating'),val('w')*100]:[]}
+return {name,id,n,values:n?[val('goals'),val('assists'),rate,val('lost'),val('won'),val('passes')]:[],battle:n&&duel?metrics.map(({key,counter,calc})=>{
+  if(calc)return calc(list)
+  const values=list.map(p=>key?p[key]:p.extra?.[counter])
+  return values.every(Number.isFinite)?values.reduce((a,b)=>a+b,0)/n:NaN
+}):[]}
 }
 const data=names.map((_,id)=>summary(id,duel?all:kind))
 const rows=picks.map(i=>data[i]).filter(x=>x.n),max=labels.map((_,i)=>i===2?1:Math.max(.001,...rows.map(x=>x.values[i])))
 const point=(i,r)=>[180+Math.sin(Math.PI*i/3)*r,144-Math.cos(Math.PI*i/3)*r],poly=r=>labels.map((_,i)=>point(i,r).join(',')).join(' ')
 const x=summary(a,selected[0]),y=summary(b,selected[1]),both=x.n>0&&y.n>0
 const has=(m,id,build)=>m.pool.some(p=>p.id===id&&inRole(p)&&fits(p,build))
-const score=(l,r)=>l.battle.filter((v,i)=>+v.toFixed(2)>+r.battle[i].toFixed(2)).length
+const wins=(l,r,i)=>{
+  const left=+l.battle[i].toFixed(2),right=+r.battle[i].toFixed(2)
+  return metrics[i].lower?left<right:left>right
+}
+const score=(l,r)=>metrics.filter((_,i)=>wins(l,r,i)).length
 const archetypeControl=<Select label="Archetype" value={kind} set={filterBuild} items={[...new Set(["All archetypes",...options,kind])]}/>
 const windowControl=<Select label="Appearance window" value={period} set={change} items={['All games','Last 10','Last 5','Last 3','Last 1']}/>
 return <><div className="controls compareFilters" style={duel?{display:"flex",flexWrap:"nowrap"}:undefined}>
@@ -84,13 +104,14 @@ return <><div className="controls compareFilters" style={duel?{display:"flex",fl
 {invalid?<p>Choose another player or position. Comparing one player requires two recorded archetypes.</p>:<>
 <div className="duelscore"><small>{x.n} apps</small>{both?<strong>{score(x,y)} – {score(y,x)}</strong>:null}<small>{y.n} apps</small></div>
 {both&&Math.min(x.n,y.n)<5&&<small style={{color:'#ffc658'}}>Small sample · Fewer than 5 appearances on one or both sides.</small>}
-{both?['Goals / game','Assists / game','Tackles / game','Pass completion','Match rating','Win rate'].map((label,i)=>{
-const u=+x.battle[i].toFixed(2),v=+y.battle[i].toFixed(2),s=i<3?Math.max(limits[i],...[...data,x,y].filter(r=>r.n).map(r=>Math.ceil(r.battle[i]*2)/2)):limits[i],unit=[3,5].includes(i)?'%':''
+{both?metrics.map(({label,min,limit,unit=''},i)=>{
+const u=+x.battle[i].toFixed(2),v=+y.battle[i].toFixed(2)
+const s=limit??Math.max(min,...[...data,x,y].map(r=>r.battle[i]).filter(Number.isFinite).map(z=>Math.ceil(z*2)/2))
 const fmt=z=>Number.isFinite(z)?(unit?z+unit:z.toFixed(2)):'—'
 const bar=z=><i>{Number.isFinite(z)&&<span style={{width:Math.min(100,100*z/s)+'%'}}/>}</i>
-return <div className="versus" key={i}><div><b>{fmt(u)} {u>v?'✓':''}</b><span className="statlabel">{label}<small>0 – {s}{unit}</small></span><b>{v>u?'✓ ':''}{fmt(v)}</b></div><div className="bars">{bar(u)}{bar(v)}</div></div>})
+return <div className="versus" key={i}><div><b>{fmt(u)} {wins(x,y,i)?'✓':''}</b><span className="statlabel">{label}<small>0 – {s}{unit}</small></span><b>{wins(y,x,i)?'✓ ':''}{fmt(v)}</b></div><div className="bars">{bar(u)}{bar(v)}</div></div>})
 :<p>No matching appearances for {[x,y].filter(r=>!r.n).map(r=>r.name).join(' or ')}. {data.some(r=>r.n)?'Available players: '+data.filter(r=>r.n).map(r=>r.name).join(', ')+'.':'Try another position or archetype.'}</p>}
-{both&&<p className="scaleNote">The scales start at 0 and go up to 2 goals, 1.5 assists and 3 tackles per game. They expand if anyone in the filtered squad exceeds those marks.</p>}</>}</section>{!same&&<Panel title="Player chemistry" icon={Handshake}>{[2,1,0].map(n=><React.Fragment key={n}>{comparison((filtered?['Neither matches','One matches','Both match']:['Neither','One playing','Together'])[n],games.slice(-count).filter(m=>Number(has(m,a,selected[0]))+Number(has(m,b,selected[1]))===n))}</React.Fragment>)}<p>Team results over {Number.isFinite(count)?'the last '+count+' club matches':'all selected matches'}{filtered?' using the selected filters':''}. The comparison above uses each player’s latest qualifying appearances.</p></Panel>}</>:<>
+{both&&<p className="scaleNote">Lower possession lost wins. All other categories favour higher values. Per-game scales expand to fit the filtered squad.</p>}</>}</section>{!same&&<Panel title="Player chemistry" icon={Handshake}>{[2,1,0].map(n=><React.Fragment key={n}>{comparison((filtered?['Neither matches','One matches','Both match']:['Neither','One playing','Together'])[n],games.slice(-count).filter(m=>Number(has(m,a,selected[0]))+Number(has(m,b,selected[1]))===n))}</React.Fragment>)}<p>Team results over {Number.isFinite(count)?'the last '+count+' club matches':'all selected matches'}{filtered?' using the selected filters':''}. The comparison above uses each player’s latest qualifying appearances.</p></Panel>}</>:<>
 <section className="selection"><div className="pills">{data.map(({name,id,n})=><button key={id} aria-pressed={picks.includes(id)} style={{'--c':colors[id%colors.length]}} onClick={()=>setPicks(picks.includes(id)?picks.filter(j=>j!==id):[...picks.slice(-5),id])}><i/>{name}<small>{n}</small></button>)}</div></section>
 {rows.length?<div className="grid radargrid"><Panel title="Squad radar" icon={Activity}><svg className="radar" viewBox="0 0 360 384" aria-label="Six-axis comparison">
 <g transform="translate(18,62.4) scale(.9)">{[22,44,66,88,110].map(r=><polygon key={r} points={poly(r)} fill="none" stroke="#3a3d49"/>)}
