@@ -123,6 +123,11 @@ function num(v){
   if(v==null || v==='' || !Number.isFinite(+v)) throw Error('Missing numeric match field')
   return +v
 }
+const passesFailedIndex = counters.indexOf('passesFailed')
+function TruePossessionLost(p, extra) {
+  return num(p.la) + num(p.lm) + num(p.ld) + (extra[passesFailedIndex] ?? 0)
+}
+
 const tacklesWonIndex = counters.indexOf('tacklesWon')
 const interceptionsIndex = counters.indexOf('interceptions')
 
@@ -142,7 +147,7 @@ export async function archive(key,request=fetch){
     const id=String(p.match_id)
     if(!groups.has(id))groups.set(id,[])
     const extra = counters.map((_,i)=>optional(p['c'+i]))
-    groups.get(id).push([p.player_name,p.position||'Unknown',...[p.rating,p.goals,p.assists,p.shots,p.passes_made,p.pass_attempts,p.tackles_made,p.first,p.wa].map(num),TruePossessionWon(p,extra),num(p.la)+num(p.lm)+num(p.ld),optional(p.man_of_the_match),extra,lookup.get(id+':'+p.player_id)??null])
+    groups.get(id).push([p.player_name,p.position||'Unknown',...[p.rating,p.goals,p.assists,p.shots,p.passes_made,p.pass_attempts,p.tackles_made,p.first,p.wa].map(num),TruePossessionWon(p,extra),TruePossessionLost(p,extra),optional(p.man_of_the_match),extra,lookup.get(id+':'+p.player_id)??null])
   }
   const g=matches.map(m=>{
     const lineup=groups.get(String(m.match_id))
@@ -166,7 +171,7 @@ export default {
       return out
     }
     try{
-      const cacheKey=new Request(url.origin+'/api/club?schema=4')
+      const cacheKey=new Request(url.origin+'/api/club?schema=5')
       const cached=await caches.default.match(cacheKey)
       if(cached)return new Response(cached.body,{headers:{...headers,'Content-Type':'application/json'}})
       const data=await archive(env.SUPABASE_SECRET_KEY)

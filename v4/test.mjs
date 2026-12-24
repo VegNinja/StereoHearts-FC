@@ -34,6 +34,21 @@ test('Possession Won combines all thirds, tackles won and interceptions once',as
  assert.equal(row[14][data.counters.indexOf('tacklesWon')],4)
  assert.equal(row[14][data.counters.indexOf('interceptions')],6)
 })
+test('Possession Lost adds EA failed passes once, even with zero pass attempts',async()=>{
+ const data=await archive('test',async url=>{
+  if(!url.pathname.endsWith('/match_player_stats'))return Response.json(records[url.pathname.split('/').pop()])
+  const row={...player,la:3,lm:2,ld:1,pass_attempts:0,passes_made:0}
+  for(const field of url.searchParams.get('select').split(',')){
+   const [alias,key]=field.split(':raw_data->>')
+   if(key==='passesFailed')row[alias]='5'
+   if(key==='passesFailedForward')row[alias]='3'
+  }
+  return Response.json([row])
+ })
+ const row=data.g[0][6][0]
+ assert.equal(row[12],11)
+ assert.equal(row[14][data.counters.indexOf('passesFailed')],5)
+})
 test('reject incomplete syncs',async()=>{
  await assert.rejects(archive('test',async url=>Response.json(url.pathname.endsWith('/matches')?[match]:[])),/Incomplete/)
 })

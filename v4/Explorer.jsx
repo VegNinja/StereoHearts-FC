@@ -21,7 +21,6 @@ export function Explorer({games,names,mainRole,Select,counters}){
     Goals:p=>p.goals,Assists:p=>p.assists,Passes:p=>p.passes,
     'Man of the Match':p=>p.motm,'Possession Won':p=>p.won,'Possession Lost':p=>p.lost,
     'Inaccurate Passes':p=>p.attempts>=p.passes?p.attempts-p.passes:null,
-    TESTpossessionLost:p=>p.attempts>=p.passes?p.lost+p.attempts-p.passes:null,
     'Pass Accuracy':p=>p.passes,'Pass Attempts':p=>p.attempts,'Tackles Made':p=>p.tackles,
     Shots:p=>p.shots,Rating:p=>p.rating,
     ...Object.fromEntries(counters.map((k,i)=>[label(k),p=>p.extra?.[i]])),

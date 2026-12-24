@@ -59,13 +59,12 @@ function side(id,i){
 const fits=(p,build)=>build===all||buildName(p.build)===build
 const filtered=selected.some(k=>k!==all)||role!=='All positions'
 const count=Number(period.split(' ')[1])||Infinity
-const second=counters.indexOf('secondAssists'),interceptions=counters.indexOf('interceptions')
+const second=counters.indexOf('secondAssists')
 const metrics=[
   {label:'Goals / game',key:'goals',min:2},
   {label:'Assists / game',key:'assists',min:1.5},
   {label:'Second assists / game',counter:second,min:1},
-  {label:'Tackles / game',key:'tackles',min:3},
-  {label:'Interceptions / game',counter:interceptions,min:1},
+  {label:'Possession won / game',key:'won',min:1},
   {label:'Possession lost / game',key:'lost',min:1,lower:true},
   {label:'Pass completion',limit:100,unit:'%',calc:list=>sum(list,'attempts')?100*sum(list,'passes')/sum(list,'attempts'):NaN},
   {label:'Match rating',key:'rating',limit:10},
