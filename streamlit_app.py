@@ -2121,8 +2121,16 @@ with tab_fun:
         add_award("Gegenpresser",name,"Most attacking-third recoveries per appearance · 5+ games",f"{score:.2f}" if score is not None else None)
     else:
         add_award("Gegenpresser")
+    accuracy = pd.Series(dtype=float)
+    if not perf.empty and {"passes_made", "pass_attempts"}.issubset(perf.columns):
+        passing = perf[["passes_made", "pass_attempts"]].apply(pd.to_numeric, errors="coerce")
+        valid = passing["pass_attempts"].gt(0) & passing["passes_made"].between(0, passing["pass_attempts"])
+        totals = passing[valid].groupby(perf["player_id"]).sum()
+        accuracy = totals["passes_made"] / totals["pass_attempts"]
+    name, score = winner_from(accuracy, highest=False)
+    add_award("Stevie Wonder", name, "Lowest pass accuracy", f"{score:.1%}" if score is not None else None)
     ordered = {name: (name, winner, detail, score) for name, winner, detail, score in genuine}
-    order = ["Main Character Syndrome", "Stormtrooper Award", "Purple Patch", "The Black Hole", "Tap-in Merchant", "Dynamic Duo", "Count Dookie", "Gegenpresser"]
+    order = ["Main Character Syndrome", "Stormtrooper Award", "Purple Patch", "The Black Hole", "Tap-in Merchant", "Dynamic Duo", "Count Dookie", "Gegenpresser", "Stevie Wonder"]
     awards = [ordered[name] for name in order]
     # Fixed-winner joke awards: gentle source-snapshot-driven fluctuations only.
     # The fingerprint is stable across page refreshes and different visitors.
@@ -2142,7 +2150,6 @@ with tab_fun:
         delta=(((seed >> (index*9)) & 511)/511.0-.5)*2*span
         return nominal+delta
     awards += [
-        ("The Tactical Genius", "VegNinja", "Highest tactical influence.", f"{prank_stat(94.7,.5,0):.1f} / 100"),
         ("The Passenger", "DYLDESTRUCT", "Lowest attacking involvement.", f"{prank_stat(87.3,.6,1):.1f}%"),
         ("Ratings Farmer", "Seannn2", "Highest low-risk rating efficiency.", f"{prank_stat(9.4,.08,2):.2f} / 10"),
         ("The Architect", "VegNinja", "Highest creative influence.", f"{prank_stat(96.2,.4,3):.1f} / 100"),
@@ -2155,7 +2162,7 @@ with tab_fun:
         result = f'<div class="sh-award-score">Result: {esc(score)}</div>' if score is not None else ""
         icons = {"Main Character Syndrome":"⭐", "Stormtrooper Award":"🎯",
                  "Purple Patch":"📈", "The Black Hole":"🕳️", "Tap-in Merchant":"⚽",
-                 "Dynamic Duo":"🤝", "Count Dookie":"☁️", "The Tactical Genius":"🧠",
+                 "Dynamic Duo":"🤝", "Count Dookie":"☁️", "Stevie Wonder":"🕶️",
                  "The Passenger":"🧳", "Ratings Farmer":"📊", "The Architect":"📐", "Gegenpresser":"👑"}
         icon = icons.get(name, "🏆")
         return (
