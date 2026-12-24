@@ -13,10 +13,26 @@ test('read only the fixed club and combine all thirds',async()=>{
   return Response.json(records[url.pathname.split('/').pop()])
  })
  const row=data.g[0][6][0]
- assert.deepEqual(row.slice(10,14),[2,4,4,1])
+ assert.deepEqual(row.slice(10,14),[2,5,4,1])
  assert.equal(row[14].length,data.counters.length)
  assert.deepEqual(row[14].slice(0,2),[3,null])
  assert.equal(data.ratings[0][1],1800)
+})
+test('Possession Won combines all thirds, tackles won and interceptions once',async()=>{
+ const data=await archive('test',async url=>{
+  if(!url.pathname.endsWith('/match_player_stats'))return Response.json(records[url.pathname.split('/').pop()])
+  const row={...player,wm:'1',tackles_made:9}
+  for(const field of url.searchParams.get('select').split(',')){
+   const [alias,key]=field.split(':raw_data->>')
+   if(key==='tacklesWon')row[alias]='4'
+   if(key==='interceptions')row[alias]='6'
+  }
+  return Response.json([row])
+ })
+ const row=data.g[0][6][0]
+ assert.deepEqual(row.slice(10,13),[2,15,4])
+ assert.equal(row[14][data.counters.indexOf('tacklesWon')],4)
+ assert.equal(row[14][data.counters.indexOf('interceptions')],6)
 })
 test('reject incomplete syncs',async()=>{
  await assert.rejects(archive('test',async url=>Response.json(url.pathname.endsWith('/matches')?[match]:[])),/Incomplete/)

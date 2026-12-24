@@ -123,6 +123,16 @@ function num(v){
   if(v==null || v==='' || !Number.isFinite(+v)) throw Error('Missing numeric match field')
   return +v
 }
+const tacklesWonIndex = counters.indexOf('tacklesWon')
+const interceptionsIndex = counters.indexOf('interceptions')
+
+// Keep the individual EA counters intact for third-specific stats and awards.
+function TruePossessionWon(p, extra) {
+  return num(p.wa) + num(p.wm) + num(p.wd)
+    + (extra[tacklesWonIndex] ?? num(p.tackles_made))
+    + (extra[interceptionsIndex] ?? 0)
+}
+
 export async function archive(key,request=fetch){
   const [matches,players,builds,records]=await Promise.all(Object.keys(fields).map(t=>
     t==='builds'?read(t,key,request).catch(()=>{console.error('Archetypes unavailable');return []}):read(t,key,request)))
@@ -131,7 +141,8 @@ export async function archive(key,request=fetch){
   for(const p of players){
     const id=String(p.match_id)
     if(!groups.has(id))groups.set(id,[])
-    groups.get(id).push([p.player_name,p.position||'Unknown',...[p.rating,p.goals,p.assists,p.shots,p.passes_made,p.pass_attempts,p.tackles_made,p.first,p.wa].map(num),num(p.wa)+num(p.wm)+num(p.wd),num(p.la)+num(p.lm)+num(p.ld),optional(p.man_of_the_match),counters.map((_,i)=>optional(p['c'+i])),lookup.get(id+':'+p.player_id)??null])
+    const extra = counters.map((_,i)=>optional(p['c'+i]))
+    groups.get(id).push([p.player_name,p.position||'Unknown',...[p.rating,p.goals,p.assists,p.shots,p.passes_made,p.pass_attempts,p.tackles_made,p.first,p.wa].map(num),TruePossessionWon(p,extra),num(p.la)+num(p.lm)+num(p.ld),optional(p.man_of_the_match),extra,lookup.get(id+':'+p.player_id)??null])
   }
   const g=matches.map(m=>{
     const lineup=groups.get(String(m.match_id))
@@ -155,7 +166,7 @@ export default {
       return out
     }
     try{
-      const cacheKey=new Request(url.origin+'/api/club?schema=3')
+      const cacheKey=new Request(url.origin+'/api/club?schema=4')
       const cached=await caches.default.match(cacheKey)
       if(cached)return new Response(cached.body,{headers:{...headers,'Content-Type':'application/json'}})
       const data=await archive(env.SUPABASE_SECRET_KEY)
