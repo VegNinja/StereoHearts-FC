@@ -3,7 +3,9 @@ const sum=(a,f)=>a.reduce((n,p)=>n+f(p),0),avg=(a,f)=>sum(a,f)/a.length
 let people=names.map((_,i)=>{
 const ps=ms.flatMap(m=>m.pool.filter(p=>p.id===i).map(p=>({...p,w:m.w,total:sum(m.pool,q=>q.goals+q.assists)})))
 const scored=ps.filter(p=>p.total),shots=sum(ps,p=>p.shots),goals=sum(ps,p=>p.goals)
-return {i,share:scored.length>=5?avg(scored,p=>(p.goals+p.assists)/p.total):null,conversion:shots>=15?goals/shots:null,trend:ps.length>=10?avg(ps.slice(-5),p=>p.rating)-avg(ps.slice(-10,-5),p=>p.rating):null,lost:ps.length>=5?avg(ps,p=>p.lost):null,tap:goals>=10?sum(ps,p=>p.first)/goals:null,wins:ps.length>=5?avg(ps,p=>p.w):null,won:ps.length>=5?avg(ps,p=>p.high):null}
+const passing=ps.filter(p=>p.attempts>0 && Number.isFinite(p.passes) && p.passes>=0 && p.passes<=p.attempts)
+const accuracy=passing.length?sum(passing,p=>p.passes)/sum(passing,p=>p.attempts):null
+return {i,accuracy,share:scored.length>=5?avg(scored,p=>(p.goals+p.assists)/p.total):null,conversion:shots>=15?goals/shots:null,trend:ps.length>=10?avg(ps.slice(-5),p=>p.rating)-avg(ps.slice(-10,-5),p=>p.rating):null,lost:ps.length>=5?avg(ps,p=>p.lost):null,tap:goals>=10?sum(ps,p=>p.first)/goals:null,wins:ps.length>=5?avg(ps,p=>p.w):null,won:ps.length>=5?avg(ps,p=>p.high):null}
 })
 let pairs=[]
 for(let i=0;i<names.length;i++)for(let j=0;j<i;j++){
@@ -25,7 +27,7 @@ best('Tap-in Merchant','Highest share of first-time goals · 10+ goals','tap'),
 best('Dynamic Duo','Best win rate together','duo'),
 best('Count Dookie','Lowest win rate · 5+ games','wins',1),
 best('Gegenpresser','Most attacking-third recoveries per game · 5+ games','won'),
-['The Tactical Genius','Highest tactical influence',0,(94.4+s*.1).toFixed(1)+' / 100'],
+best('Stevie Wonder','Lowest pass accuracy','accuracy',1),
 ['The Passenger','Lowest attacking involvement',2,(87+s*.1).toFixed(1)+'%'],
 ['Ratings Farmer','Highest low-risk rating efficiency',1,(9.34+s*.02).toFixed(2)+' / 10'],
 ['The Architect','Highest creative influence',0,(96.5-s*.1).toFixed(1)+' / 100']]
