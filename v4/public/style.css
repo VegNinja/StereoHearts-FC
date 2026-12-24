@@ -123,3 +123,49 @@ main.wrap{grid-template-columns:minmax(0,1fr)}
 .impact .squadviews{padding-bottom:5px}
 @media(max-width:640px){.impact .fixture{grid-template-columns:26px 47px 52px minmax(0,1fr) 15px;gap:7px}}
 @media(max-width:380px){.impact .fixture{grid-template-columns:26px 46px minmax(0,1fr) 15px}}
+
+
+/* Player form, shared appearances and match detail */
+.appearances .insights{border:0;padding-inline:0;margin:0}
+.appearances .insights h2{display:none}
+.appearances .insights header{justify-content:flex-end}
+.personaltrend .readout,.trenddates{display:flex;align-items:center;gap:10px;padding:10px 0}
+.readout strong{font-size:1.8rem}
+.readout svg{color:var(--accent)}
+.trenddates{justify-content:space-between}
+.trendplot{position:relative;height:clamp(110px,26vw,164px)}
+.trendplot svg,.trendplot input{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.trendplot i{position:absolute;background:var(--accent);width:7px;height:7px;border-radius:50%;transform:translate(-50%,-50%)}
+.trendplot input{opacity:0;cursor:ew-resize;touch-action:pan-y}
+.trendplot:focus-within{outline:1px solid var(--accent)}
+.mates{width:100%;border-collapse:collapse;text-align:right;font-size:.9rem}
+.mates :is(th,td){padding:13px 0;border-bottom:1px solid var(--border)}
+.mates th{color:var(--muted);font-weight:500}
+.mates :is(th,td):first-child{text-align:left;max-width:28vw;overflow-wrap:anywhere}
+body:has(dialog.matchsheet[open]){overflow:hidden}
+.matchsheet::backdrop{background:#000c}
+dialog.matchsheet{width:min(96%,630px);max-width:96%;max-height:92dvh;overflow:auto;color:white;padding-bottom:16px;overscroll-behavior:contain}
+.matchsheet header{position:sticky;top:-20px;background:#15161c;z-index:1;padding:7px 0}
+.matchsheet header button{min-height:36px;min-width:36px;justify-content:center}
+.matchsheet .score{margin-top:12px;overflow-wrap:anywhere}
+.categories{display:grid;grid-template-columns:repeat(4,1fr);padding:4px;background:#0b0c10;border-radius:10px}
+.categories button{justify-content:center;border-radius:7px;font-size:.88rem;min-height:38px;color:var(--muted)}
+.categories [aria-pressed=true]{background:#c71634;color:white;font-weight:600}
+.sheetrow{display:grid;width:100%;grid-template-columns:minmax(0,1fr) repeat(var(--cols),minmax(0,13%));align-items:center;text-align:right;padding:14px 0;font-variant-numeric:tabular-nums}
+.sheetrow>:first-child{text-align:left;overflow-wrap:anywhere}
+.sheetrow span small{display:block;margin-top:4px}
+.sheetrow em{display:block;font-size:.72rem;color:#ffd371;font-style:normal}
+button.sheetrow{border-top:1px solid var(--border)}
+.sheetrow[aria-expanded=true] b{color:#ff637a}
+.benchmark{padding:10px 14px 0;border-radius:10px;background:#0d0e13;font-size:.9rem}
+.benchmark>div{display:grid;grid-template-columns:2fr 1fr 1fr;text-align:right;padding:6px 0}
+.benchmark>div>:first-child{text-align:left}
+.benchmark .more{margin-top:8px}
+@media(max-width:600px){
+ .mates{font-size:clamp(.65rem,3vw,.85rem)}
+ dialog.matchsheet{padding:12px;min-height:82dvh}
+ .matchsheet header{top:-12px}
+ .categories button,.sheetrow small{font-size:clamp(.63rem,3.1vw,.82rem)}
+ .sheetrow{font-size:clamp(.7rem,3.35vw,.91rem)}
+ .personaltrend small{font-size:.74rem}
+}

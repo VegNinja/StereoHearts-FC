@@ -1,3 +1,4 @@
+import {ProfileDetails,MatchReport} from './PlayerDetails'
 import {Archetypes} from './Archetypes'
 import {Sessions,Builds} from './Insights'
 import {buildName} from './analysis.mjs'
@@ -83,14 +84,8 @@ return <><div className="top"><div className="wrap bar"><button className="brand
 <div className="hero"><div className="identity"><div className="badge"><Star fill="#ffd371" strokeWidth={0}/><Crest/></div><div><div className="eyebrow"><Gamepad2 size={17}/> FC 27 CLUBS <span>•</span> PS5 <span>•</span> ARCHIVE</div><h1>StereoHearts FC</h1><div className="sub"><Trophy size={17} color="#ffd371"/>All-time best · Elite<span/> <ChartNoAxesCombined size={18}/>{ratings.length?fmt(ratings.at(-1).skill):'—'} SR</div></div></div>
 <div className="strip"><Metrics obj={{Played:ms.length,Wins:st.w,Draws:st.d,Losses:st.l,'Win rate':st.rate,'Goal diff.':signed(st.gd)}}/><div className="recent"><small>Recent form</small><Form ms={ms.slice(-10)} open={open}/></div></div></div>
 <div className="grid">{ratings.length?<Chart key={season} games={ratings}/>:<Panel title="Skill rating" icon={Activity}><p>No ratings archived yet.</p></Panel>}{board()}</div><Sessions key={season} {...{games,names,stats,Panel,Select,Form,open,profile,dateText,clock}}/><Panel title="Recent matches" icon={CalendarDays} action={link(3)}>{results(ms.slice(-5))}</Panel></>}
-{page===1&&<><div className="controls"><Select label="Match window" value={period} set={change} items={['All games','Last 10','Last 5','Last 3','Last 1']}/></div><Panel cls="squad" title={names[id]} icon={UserRound} action={<b>{pos[id]}</b>}><div className="pick"><Select label="Squad player" value={names[id]} items={names} set={v=>choose(names.indexOf(v))}/></div><Metrics obj={Object.fromEntries(Object.entries(p).slice(1))}/><h3>Team results</h3>{comparison('With',personal)}{comparison('Without',ms.filter(m=>!has(m,id)))}<button className="more" onClick={()=>duel(id,b===id?(id===0?1:0):b)}>Compare player <Swords size={16}/></button></Panel>
-<Builds key={id} {...{personal,id,Panel,Select,stats}}/>
-<section className="appearances">
-  <details key={id}>
-    <summary><h2><CalendarDays/>Appearances</h2><span>{personal.length}<ChevronDown size={18}/></span></summary>
-    {personal.length?results(personal):<p>No appearances in this period.</p>}
-  </details>
-</section></>}
+{page===1&&<><div className="controls"><Select label="Match window" value={period} set={change} items={['All games','Last 10','Last 5','Last 3','Last 1']}/></div><Panel cls="squad" title={names[id]} icon={UserRound} action={<b>{pos[id]}</b>}><div className="pick"><Select label="Squad player" value={names[id]} items={names} set={v=>choose(names.indexOf(v))}/></div><Metrics obj={Object.fromEntries(Object.entries(p).slice(1))}/><button className="more" onClick={()=>duel(id,b===id?(id===0?1:0):b)}>Compare player <Swords size={16}/></button></Panel>
+<ProfileDetails key={[id,period,season].join('-')} {...{ms,personal,id,names,stats,comparison,results,Builds,Panel,Select,open}}/></>}
 {page===5&&<div className="squadviews">{['Squad radar','Archetype Compare','Statistics Explorer'].map((v,i)=><button key={v} aria-pressed={squadView===i} onClick={()=>setSquadView(i)}>{v}</button>)}</div>}
 {page===5&&squadView===1&&<Archetypes {...{games,names,Panel,Select,profile,results,stats,Shirt}} counters={archive.counters||[]}/>}
 {page===5&&squadView===2&&<Explorer {...{games,names,mainRole,Select}} counters={archive.counters||[]}/>}
@@ -98,7 +93,7 @@ return <><div className="top"><div className="wrap bar"><button className="brand
 {page===3&&<Panel title="Match history" icon={CalendarDays} action={<Select label="Filter results" items={['All results','Wins','Draws','Losses']} value={filter} set={setFilter}/>}>{results(ms.filter(m=>filter[0]==='A'||filter[0]===m.res))}</Panel>}
 {page===4&&<div className="awards">{awards.map(([title,desc,i,value,j],k)=><button key={title} disabled={i==null} onClick={()=>j!=null?duel(i,j):profile(i)}><span className="emoji">{['⭐','🎯','📈','🕳️','⚽','🤝','☁️','👑','🕶️','🧳','📊','📐'][k]}</span><h2>{title}</h2><b>{names[i]||'—'}{j!=null&&<><br/>&amp; {names[j]}</>}</b><strong>{value}</strong><small>{desc}</small></button>)}</div>}
 <footer>StereoHearts FC · v4.2 · Archived matches through {games.at(-1).date} {new Date(games.at(-1).t).getUTCFullYear()}</footer></main>
-{match&&<div className="overlay" onClick={()=>open(null)}><dialog open aria-label="Match report" onClick={e=>e.stopPropagation()} onKeyDown={e=>e.key==='Escape'&&open(null)}><header><h2>{match.date} · Match {match.i+1}</h2><button autoFocus aria-label="Close" onClick={()=>open(null)}><X/></button></header><div className="score"><b>StereoHearts FC</b><strong>{match.gf}–{match.ga}</strong><b>{clubs[match.opp]}</b></div><p>{match.type} · {clock(match.t)} UK time</p><div className="report"><small>Player</small><small>G</small><small>A</small><small>Rating</small></div>{match.pool.map(x=><button className="report" key={x.id} onClick={()=>{change('All games');profile(x.id)}}><b>{names[x.id]} <small>{x.role} · {buildName(x.build)}</small></b>{[x.goals,x.assists,x.rating.toFixed(1)].map((z,j)=><span key={j}>{z}</span>)}</button>)}</dialog></div>}</>}
+{match&&<MatchReport {...{match,games,names,clubs,clock}} counters={archive.counters||[]} close={()=>open(null)} profile={i=>{change('All games');profile(i)}}/>}</>}
 root.render(<App/>)
 }
 start()
