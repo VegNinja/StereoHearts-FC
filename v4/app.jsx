@@ -91,7 +91,7 @@ return <><div className="top"><div className="wrap bar"><button className="brand
 {page===5&&squadView===2&&<Explorer {...{games,names,mainRole,Select}} counters={archive.counters||[]}/>}
 {(page===2||page===5&&squadView===0)&&<Compare counters={archive.counters||[]} {...{kind,filterBuild,games,names,Panel,Select,comparison,a,b,picker,A,B,period,change,role,setRole,picks,setPicks}} duel={page===2}/>}
 {page===3&&<Panel title="Match history" icon={CalendarDays} action={<Select label="Filter results" items={['All results','Wins','Draws','Losses']} value={filter} set={setFilter}/>}>{results(ms.filter(m=>filter[0]==='A'||filter[0]===m.res))}</Panel>}
-{page===4&&<div className="awards">{awards.map(([title,desc,i,value,j],k)=><button key={title} disabled={i==null} onClick={()=>j!=null?duel(i,j):profile(i)}><span className="emoji">{['⭐','🎯','📈','🕳️','⚽','🤝','☁️','👑','🕶️','🧳','📊','📐'][k]}</span><h2>{title}</h2><b>{names[i]||'—'}{j!=null&&<><br/>&amp; {names[j]}</>}</b><strong>{value}</strong><small>{desc}</small></button>)}</div>}
+{page===4&&<div className="awards">{awards.map(([title,desc,i,value,j],k)=><button key={title} disabled={i==null} onClick={()=>j!=null?duel(i,j):profile(i)}><span className="emoji">{['⭐','🎯','📈','🕳️','⚽','🤝','☁️','👑','🕶️','🥅','📊','📐'][k]}</span><h2>{title}</h2><b>{names[i]||'—'}{j!=null&&<><br/>&amp; {names[j]}</>}</b><strong>{value}</strong><small>{desc}</small></button>)}</div>}
 <footer>StereoHearts FC · v4.2 · Archived matches through {games.at(-1).date} {new Date(games.at(-1).t).getUTCFullYear()}</footer></main>
 {match&&<MatchReport {...{match,games,names,clubs,clock}} counters={archive.counters||[]} close={()=>open(null)} profile={i=>{change('All games');profile(i)}}/>}</>}
 root.render(<App/>)
