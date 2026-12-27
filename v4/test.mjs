@@ -1,3 +1,4 @@
+import './attacking.test.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import worker,{archive} from './worker.mjs'

@@ -1,4 +1,4 @@
-import {attackingImpact,signed} from './attacking.mjs'
+import {attackingImpact,signed,camGames,attackingTrios} from './attacking.mjs'
 import {Pitch} from './Pitch'
 import React,{useMemo,useState} from 'react'
 import {Handshake,Users} from 'lucide-react'
@@ -67,10 +67,31 @@ export function Chemistry({games,names,Panel,Select,duel,...pitch}) {
   </>
 }
 
+const camStorage='stereohearts.400349.cams.v1'
 function Impact({games,names,Panel,Select}) {
   const [period,setPeriod]=useState('All games')
   const [pick,setPick]=useState(null)
-  const rows=useMemo(()=>attackingImpact(games,Number(period.split(' ')[1])||0),[games,period])
+  const [tags,setTags]=useState(()=>{try{return JSON.parse(localStorage.getItem(camStorage))||{}}catch{return {}}})
+  const [saved,setSaved]=useState(true)
+  const [choice,setChoice]=useState('All CAMs')
+  const [adjust,setAdjust]=useState(false)
+  const [estimates,setEstimates]=useState(true)
+  const limit=Number(period.split(' ')[1])||0
+  const archive=useMemo(()=>camGames(games,names,tags,estimates),[games,names,tags,estimates])
+  const windowGames=archive.slice(-limit).filter(g=>g.forwards.length===2)
+  const options=['All CAMs','AI CAM',...new Set(archive.filter(g=>g.forwards.length===2).flatMap(g=>g.mids.map(p=>names[p.id])))]
+  const camFilter=choice==='All CAMs'?'all':choice==='AI CAM'?'ai':names.indexOf(choice)
+  const adjusted=adjust || camFilter!=='all'
+  const rows=useMemo(()=>attackingImpact(archive,limit,{camFilter,adjusted}),[archive,limit,camFilter,adjusted])
+  const trios=attackingTrios(windowGames,camFilter)
+  const count=k=>trios.reduce((n,r)=>n+r[k],0)
+  function tagGame(key,value){
+    const next={...tags}
+    if(value) next[key]=value
+    else delete next[key]
+    setTags(next)
+    try{localStorage.setItem(camStorage,JSON.stringify(next));setSaved(true)}catch{setSaved(false)}
+  }
   const selected=rows.find(r=>r.id===pick)||rows[0]
   const filter=<Select label="Match window" value={period} set={setPeriod} items={['All games','Last 10','Last 5','Last 3','Last 1']}/>
   function table(data,partners=false) {
@@ -89,8 +110,27 @@ function Impact({games,names,Panel,Select}) {
   }
   return <>
     <Panel title="Striker Impact" cls="chem" icon={Users} action={filter}>
+      <div style={{display:'flex',flexWrap:'wrap',gap:14,alignItems:'center',marginBottom:12}}>
+        <Select label="CAM" value={choice} set={setChoice} items={options}/>
+        <label><input type="checkbox" checked={adjusted} disabled={camFilter!=='all'} onChange={e=>setAdjust(e.target.checked)}/> CAM-adjusted</label>
+        <label><input type="checkbox" checked={estimates} onChange={e=>setEstimates(e.target.checked)}/> Include estimates</label>
+      </div>
+      <small>{count('n')} of {windowGames.length} two-forward games match a CAM · {count('estimated')} estimated</small>
+      <details style={{margin:'12px 0'}}><summary style={{cursor:'pointer'}}>Review CAMs ({windowGames.length})</summary>
+        <p>EA only records midfielders. We estimate CAM when one uses Maestro, Creator, Spark, Magician, Finisher or Target and all others use defensive builds. Assign AI manually. Changes apply on this browser.</p>
+        {!saved&&<p role="alert">Browser storage unavailable. Changes only apply until you leave this view.</p>}
+        <div style={{maxHeight:310,overflow:'auto'}}>{windowGames.slice().reverse().map(g=>
+          <div key={g.key} style={{display:'flex',flexWrap:'wrap',alignItems:'center',justifyContent:'space-between',gap:6,padding:'8px 0'}}>
+            <small>{g.date} · {new Date(g.t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',timeZone:'Europe/London'})} · {g.gf}–{g.ga}<br/>{g.forwards.map(p=>names[p.id]).join(' + ')}</small>
+            <label className="select"><select aria-label={'CAM '+g.t} value={tags[g.key]||''} onChange={e=>tagGame(g.key,e.target.value)}>
+              <option value="">{g.estimated?'Est. '+names[g.cam]:'Auto' + (tags[g.key]?'':' · Unknown')}</option>
+              <option value="@unknown">Unknown</option><option value="@ai">AI CAM</option>
+              {g.mids.map(p=><option key={p.id} value={names[p.id]}>{names[p.id]}</option>)}
+            </select></label>
+          </div>)}</div>
+      </details>
       <details style={{marginBottom:12}}><summary style={{cursor:'pointer'}}>ⓘ How impact is calculated</summary>
-        <p>Only games with two human forwards count. Each appearance is compared with games where the same partner played with another forward at the same squad size, across the full season selection. The window covers recent club matches. Apps excludes games without a comparison.</p>
+        <p>Only games with two human forwards count. Each appearance is compared with games where the same partner played with another forward at the same squad size, across the full season selection. The window covers recent club matches. Apps excludes games without a comparison. CAM-adjusted also requires the same CAM and excludes unknowns. Selecting a CAM applies this automatically. Unadjusted impact includes all games with a comparison, regardless of CAM.</p>
         <p>Individual measures the change in the forward’s goals per game. Creative measures the change for everyone else, including AI. Net combines both. Select a forward to see changes in partner shots, partner goals and total team goals.</p>
       </details>
       {selected?table(rows):<p>No comparable forward pairings in this window. Try a wider window or season selection.</p>}
@@ -99,5 +139,19 @@ function Impact({games,names,Panel,Select}) {
     {selected&&<Panel title="Strike Partner Breakdown" cls="chem" icon={Handshake} action={<b>{names[selected.id]}</b>}>
       {table(selected.partners,true)}
     </Panel>}
+    <Panel title="Attacking Trios" icon={Users} cls="chem">
+      <details><summary style={{cursor:'pointer'}}>View combinations ({trios.length})</summary>
+        <p>All assigned or included estimated games in this window, even without a comparison. ST1 and ST2 follow player order, not pitch side.</p>
+        {trios.length?<div className="chemScroll"><table className="chemRows">
+          <thead><tr>{['ST1','ST2','CAM','Apps','Est.','Team G/G','ST1 G/G','ST2 G/G','CAM A/G','Win %'].map(h=><th key={h}>{h}</th>)}</tr></thead>
+          <tbody>{trios.map(r=><tr key={r.key}>
+            <th scope="row">{names[r.a]}</th><td>{names[r.b]}</td><td>{r.cam==='ai'?'AI':names[r.cam]}</td>
+            <td>{r.n}</td><td>{r.estimated}</td>
+            {['team','first','second','assists'].map(k=><td key={k}>{k==='assists'&&r.cam==='ai'?'—':(r[k]/r.n).toFixed(2)}</td>)}
+            <td>{pct(r.wins/r.n)}</td>
+          </tr>)}</tbody>
+        </table></div>:<p>No trios match. Check Review CAMs or widen the window.</p>}
+      </details>
+    </Panel>
   </>
 }
