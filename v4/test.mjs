@@ -134,3 +134,20 @@ test('player statistics are per appearance on the chosen build, never per club m
  assert.equal(playerMetric(7,[]).format(row),'—')
  assert.equal(playerMetric(7,keys).format({players:[app,{extra:[]}]}),'—')
 })
+
+
+import {chemistry} from './chemistry.mjs'
+test('exact and inclusive lineups deduplicate players and count draws',()=>{
+  const game=(w,d,...ids)=>({w,d,gf:2,ga:1,pool:ids.map(id=>({id}))})
+  const c=chemistry([game(1,0,1,0,0),game(0,1,0,1,2),game(0,0,0,2),game(1,0,1,3)])
+  const pair=c.cells.get('0,1')
+  assert.equal(c.exact.find(r=>r.ids.join(',')==='0,1').n,1)
+  assert.equal(pair,c.cells.get('1,0'))
+  assert.equal(pair.n,2)
+  assert.equal(pair.ppg,2)
+  assert.equal(pair.win,.5)
+  assert.equal(pair.boost,0)
+  assert.equal(c.cells.get('0,0').win,1/3)
+  assert.equal(c.cells.get('1,3').boost,null)
+  assert.equal(c.cells.get('0,3'),undefined)
+})

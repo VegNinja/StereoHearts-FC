@@ -1,3 +1,5 @@
+import {Chemistry} from './Chemistry'
+const analyses=['Squad radar','Archetype Compare','Statistics Explorer','Team Chemistry']
 import {ProfileDetails,MatchReport} from './PlayerDetails'
 import {Archetypes} from './Archetypes'
 import {Sessions,Builds} from './Insights'
@@ -67,7 +69,7 @@ function App(){
 const [squadView,setSquadView]=use(0),[kind,filterBuild]=use('All archetypes')
 const [page,go]=use(0),[season,seasonSet]=use('All Time'),[metric,sort]=use('Rating'),[filter,setFilter]=use('All results'),[match,open]=use(null),[id,choose]=use(0),[a,A]=use(0),[b,B]=use(1),[period,change]=use('All games')
 let s=Number(season.at(-1))||0,ratings=history.filter(r=>!s||periodOf(r.t)===s),games=fixtures(s),pos=names.map((_,i)=>mainRole(games,i)),ms=page===1||page===2?games.slice(-Number(period.split(' ')[1])||0):games,st=stats(ms),players=names.map((_,i)=>player(ms,i)),rank=k=>players.slice().sort((x,y)=>(+y[k]||0)-(+x[k]||0)),has=(m,p)=>m.pool.some(x=>x.id===p),personal=ms.filter(m=>has(m,id)),duo=ms.filter(m=>has(m,a)&&has(m,b)),p=players[id]
-function nav(i){setSquadView(0);open(null);go(i);window.scrollTo(0,0)}
+function nav(i){open(null);go(i);window.scrollTo(0,0)}
 function profile(i){if(page===0||page===4)change("All games");choose(i);nav(1)}
 function link(i){return <button className="link" onClick={()=>nav(i)}>View all<ChevronRight size={16}/></button>}
 function board(){return <Panel title="Top performers" icon={Medal} action={<Select label="Rank players by" items={['Rating','Goals','Assists','Apps']} value={metric} set={sort}/>}>
@@ -86,7 +88,8 @@ return <><div className="top"><div className="wrap bar"><button className="brand
 <div className="grid">{ratings.length?<Chart key={season} games={ratings}/>:<Panel title="Skill rating" icon={Activity}><p>No ratings archived yet.</p></Panel>}{board()}</div><Sessions key={season} {...{games,names,stats,Panel,Select,Form,open,profile,dateText,clock}}/><Panel title="Recent matches" icon={CalendarDays} action={link(3)}>{results(ms.slice(-5))}</Panel></>}
 {page===1&&<><div className="controls"><Select label="Match window" value={period} set={change} items={['All games','Last 10','Last 5','Last 3','Last 1']}/></div><Panel cls="squad" title={names[id]} icon={UserRound} action={<b>{pos[id]}</b>}><div className="pick"><Select label="Squad player" value={names[id]} items={names} set={v=>choose(names.indexOf(v))}/></div><Metrics obj={Object.fromEntries(Object.entries(p).slice(1))}/><button className="more" onClick={()=>duel(id,b===id?(id===0?1:0):b)}>Compare player <Swords size={16}/></button></Panel>
 <ProfileDetails key={[id,period,season].join('-')} {...{ms,personal,id,names,stats,comparison,results,Builds,Panel,Select,open}}/></>}
-{page===5&&<div className="squadviews">{['Squad radar','Archetype Compare','Statistics Explorer'].map((v,i)=><button key={v} aria-pressed={squadView===i} onClick={()=>setSquadView(i)}>{v}</button>)}</div>}
+{page===5&&<div className="squadviews"><Select label="Analysis" value={analyses[squadView]} items={analyses} set={v=>setSquadView(analyses.indexOf(v))}/></div>}
+{page===5&&squadView===3&&<Chemistry key={season} {...{games,names,Panel,Select,duel}}/>}
 {page===5&&squadView===1&&<Archetypes {...{games,names,Panel,Select,profile,results,stats,Shirt}} counters={archive.counters||[]}/>}
 {page===5&&squadView===2&&<Explorer {...{games,names,mainRole,Select}} counters={archive.counters||[]}/>}
 {(page===2||page===5&&squadView===0)&&<Compare counters={archive.counters||[]} {...{kind,filterBuild,games,names,Panel,Select,comparison,a,b,picker,A,B,period,change,role,setRole,picks,setPicks}} duel={page===2}/>}
@@ -97,3 +100,4 @@ return <><div className="top"><div className="wrap bar"><button className="brand
 root.render(<App/>)
 }
 start()
+
