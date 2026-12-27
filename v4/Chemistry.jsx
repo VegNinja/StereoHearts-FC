@@ -1,3 +1,4 @@
+import {attackingImpact,signed} from './attacking.mjs'
 import {Pitch} from './Pitch'
 import React,{useMemo,useState} from 'react'
 import {Handshake,Users} from 'lucide-react'
@@ -14,7 +15,7 @@ export function Chemistry({games,names,Panel,Select,duel,...pitch}) {
   const [metric,setMetric]=useState('Win rate')
   const [pick,setPick]=useState('')
   const [[sort,dir],setSort]=useState(['win',-1])
-  const [positional,showPitch]=useState(false)
+  const [view,setView]=useState(0)
   const [lineup,setLineup]=useState({})
   const boost=metric==='Chemistry Boost'
   const selected=cells.get(pick)||pairs[0]
@@ -35,8 +36,8 @@ export function Chemistry({games,names,Panel,Select,duel,...pitch}) {
       {label}</button></td>
   }
   return <>
-    <div className="squadviews chemModes">{["Overview","Positional Chemistry"].map((title,i)=><button key={title} aria-pressed={positional===!!i} onClick={()=>showPitch(!!i)}>{title}</button>)}</div>
-    {positional?<Pitch {...{games,names,Panel,Select,lineup,setLineup,...pitch}}/>:<>
+    <div className="squadviews chemModes">{["Overview","Positional Chemistry","Attacking Impact"].map((title,i)=><button key={title} aria-pressed={view===i} onClick={()=>setView(i)}>{title}</button>)}</div>
+    {view===2?<Impact {...{games,names,Panel,Select}}/>:view===1?<Pitch {...{games,names,Panel,Select,lineup,setLineup,...pitch}}/>:<>
     <Panel title="Pair chemistry" icon={Handshake} cls="chem" action={<Select label="Matrix metric" items={['Win rate','Chemistry Boost']} value={metric} set={setMetric}/>}>
       <div className="chemScroll"><table className="chemGrid"><thead><tr><th>{boost?'Boost (pp)':'Win %'}</th>
         {ids.map(i=><th key={i}>{names[i]}</th>)}</tr></thead>
@@ -63,5 +64,40 @@ export function Chemistry({games,names,Panel,Select,duel,...pitch}) {
       {!rows.length&&<p>No matching lineups.</p>}
     </Panel>
     </>}
+  </>
+}
+
+function Impact({games,names,Panel,Select}) {
+  const [period,setPeriod]=useState('All games')
+  const [pick,setPick]=useState(null)
+  const rows=useMemo(()=>attackingImpact(games,Number(period.split(' ')[1])||0),[games,period])
+  const selected=rows.find(r=>r.id===pick)||rows[0]
+  const filter=<Select label="Match window" value={period} set={setPeriod} items={['All games','Last 10','Last 5','Last 3','Last 1']}/>
+  function table(data,partners=false) {
+    const fields=partners?['shots','goals','net']:['own','creative','net']
+    return <div className="chemScroll"><table className="chemRows">
+      <thead><tr><th>{partners?'Partner':'Player'}</th><th>Apps</th>
+        <th>{partners?'Shots':'Individual'} Δ</th><th>{partners?'Goals':'Creative'} Δ</th>
+        <th>{partners?'Team':'Net'} Δ</th></tr></thead>
+      <tbody>{data.map(r=><tr key={r.id}>
+        <th scope="row">{partners?names[r.id]:<button className="link" aria-pressed={selected.id===r.id}
+          onClick={()=>setPick(r.id)} style={{margin:0,textDecoration:selected.id===r.id?'underline':'none'}}>{names[r.id]}</button>}</th>
+        <td>{r.n}{(r.sparse||r.n<5)&&<sup title="Small sample"> *</sup>}</td>
+        {fields.map(k=><td key={k} style={{color:Math.abs(r[k])<.005?'inherit':r[k]>0?'#57e3af':'#ff7589'}}>{signed(r[k])}</td>)}
+      </tr>)}</tbody>
+    </table></div>
+  }
+  return <>
+    <Panel title="Striker Impact" cls="chem" icon={Users} action={filter}>
+      <details style={{marginBottom:12}}><summary style={{cursor:'pointer'}}>ⓘ How impact is calculated</summary>
+        <p>Only games with two human forwards count. Each appearance is compared with games where the same partner played with another forward at the same squad size, across the full season selection. The window covers recent club matches. Apps excludes games without a comparison.</p>
+        <p>Individual measures the change in the forward’s goals per game. Creative measures the change for everyone else, including AI. Net combines both. Select a forward to see changes in partner shots, partner goals and total team goals.</p>
+      </details>
+      {selected?table(rows):<p>No comparable forward pairings in this window. Try a wider window or season selection.</p>}
+      {rows.some(r=>r.sparse||r.partners.some(p=>p.n<5))&&<small>* Fewer than five appearances or fewer than five comparison games for a lineup.</small>}
+    </Panel>
+    {selected&&<Panel title="Strike Partner Breakdown" cls="chem" icon={Handshake} action={<b>{names[selected.id]}</b>}>
+      {table(selected.partners,true)}
+    </Panel>}
   </>
 }

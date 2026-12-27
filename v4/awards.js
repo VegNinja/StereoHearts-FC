@@ -1,3 +1,4 @@
+import {architect,signed} from './attacking.mjs'
 export function honours(ms,names,s){
 const sum=(a,f)=>a.reduce((n,p)=>n+f(p),0),avg=(a,f)=>sum(a,f)/a.length
 let people=names.map((_,i)=>{
@@ -20,6 +21,7 @@ if(!p)return [title,desc,null,'No qualifier']
 let v=p[key]
 return [title,p.j?desc+' · '+p.n+(p.n===1?' game':' games'):desc,p.i,['lost','won','trend'].includes(key)?(key==='trend'&&v>0?'+':'')+v.toFixed(2):(100*v).toFixed(1)+'%',p.j]
 }
+const winner=architect(ms)
 return [
 best('Main Character Syndrome','Highest average share of goal contributions · 5+ scoring games','share'),
 best('Stormtrooper Award','Lowest shot conversion · 15+ shots','conversion',1),
@@ -32,5 +34,5 @@ best('Gegenpresser','Most attacking-third recoveries per game · 5+ games','won'
 best('Stevie Wonder','Lowest pass accuracy','accuracy',1),
 best('Strike Partnership','Best win rate together as forwards','strike'),
 ['Ratings Farmer','Highest low-risk rating efficiency',1,(9.34+s*.02).toFixed(2)+' / 10'],
-['The Architect','Highest creative influence',0,(96.5-s*.1).toFixed(1)+' / 100']]
+['The Architect','Biggest increase in teammate goals per game as a forward · 10+ matched apps',winner?.id??null,winner?signed(winner.creative)+' / game':'No qualifier']]
 }
