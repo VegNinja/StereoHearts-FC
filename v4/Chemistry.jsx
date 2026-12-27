@@ -1,3 +1,4 @@
+import {Pitch} from './Pitch'
 import React,{useMemo,useState} from 'react'
 import {Handshake,Users} from 'lucide-react'
 import {chemistry} from './chemistry.mjs'
@@ -6,13 +7,15 @@ const pct=(n,d=0)=>n==null?'—':(100*n).toFixed(d)+'%'
 const delta=(n,d=1)=>n==null?'—':(n>0?'+' : '')+(100*n).toFixed(d)
 const cols=[['n','Games'],['win','Win %'],['ppg','PPG'],['scored','GF/G'],['allowed','GA/G']]
 
-export function Chemistry({games,names,Panel,Select,duel}) {
+export function Chemistry({games,names,Panel,Select,duel,...pitch}) {
   const {exact,inclusive,pairs,cells,ids}=useMemo(()=>chemistry(games),[games])
   const [mode,setMode]=useState('Exact lineup')
   const [size,setSize]=useState('All sizes')
   const [metric,setMetric]=useState('Win rate')
   const [pick,setPick]=useState('')
   const [[sort,dir],setSort]=useState(['win',-1])
+  const [positional,showPitch]=useState(false)
+  const [lineup,setLineup]=useState({})
   const boost=metric==='Chemistry Boost'
   const selected=cells.get(pick)||pairs[0]
   const max=Math.max(6,...exact.map(r=>r.ids.length))
@@ -32,6 +35,8 @@ export function Chemistry({games,names,Panel,Select,duel}) {
       {label}</button></td>
   }
   return <>
+    <div className="squadviews chemModes">{["Overview","Positional Chemistry"].map((title,i)=><button key={title} aria-pressed={positional===!!i} onClick={()=>showPitch(!!i)}>{title}</button>)}</div>
+    {positional?<Pitch {...{games,names,Panel,Select,lineup,setLineup,...pitch}}/>:<>
     <Panel title="Pair chemistry" icon={Handshake} cls="chem" action={<Select label="Matrix metric" items={['Win rate','Chemistry Boost']} value={metric} set={setMetric}/>}>
       <div className="chemScroll"><table className="chemGrid"><thead><tr><th>{boost?'Boost (pp)':'Win %'}</th>
         {ids.map(i=><th key={i}>{names[i]}</th>)}</tr></thead>
@@ -57,5 +62,6 @@ export function Chemistry({games,names,Panel,Select,duel}) {
       </table></div>
       {!rows.length&&<p>No matching lineups.</p>}
     </Panel>
+    </>}
   </>
 }

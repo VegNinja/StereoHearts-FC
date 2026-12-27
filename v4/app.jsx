@@ -89,7 +89,7 @@ return <><div className="top"><div className="wrap bar"><button className="brand
 {page===1&&<><div className="controls"><Select label="Match window" value={period} set={change} items={['All games','Last 10','Last 5','Last 3','Last 1']}/></div><Panel cls="squad" title={names[id]} icon={UserRound} action={<b>{pos[id]}</b>}><div className="pick"><Select label="Squad player" value={names[id]} items={names} set={v=>choose(names.indexOf(v))}/></div><Metrics obj={Object.fromEntries(Object.entries(p).slice(1))}/><button className="more" onClick={()=>duel(id,b===id?(id===0?1:0):b)}>Compare player <Swords size={16}/></button></Panel>
 <ProfileDetails key={[id,period,season].join('-')} {...{ms,personal,id,names,stats,comparison,results,Builds,Panel,Select,open}}/></>}
 {page===5&&<div className="squadviews"><Select label="Analysis" value={analyses[squadView]} items={analyses} set={v=>setSquadView(analyses.indexOf(v))}/></div>}
-{page===5&&squadView===3&&<Chemistry key={season} {...{games,names,Panel,Select,duel}}/>}
+{page===5&&squadView===3&&<Chemistry key={season} {...{games,names,Panel,Select,duel,Shirt,results,stats}}/>}
 {page===5&&squadView===1&&<Archetypes {...{games,names,Panel,Select,profile,results,stats,Shirt}} counters={archive.counters||[]}/>}
 {page===5&&squadView===2&&<Explorer {...{games,names,mainRole,Select}} counters={archive.counters||[]}/>}
 {(page===2||page===5&&squadView===0)&&<Compare counters={archive.counters||[]} {...{kind,filterBuild,games,names,Panel,Select,comparison,a,b,picker,A,B,period,change,role,setRole,picks,setPicks}} duel={page===2}/>}

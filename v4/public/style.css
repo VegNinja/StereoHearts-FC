@@ -203,3 +203,39 @@ main.wrap>.squadviews>.select{width:100%;min-width:0}
 main.wrap>.squadviews select{width:100%;min-height:46px;padding:11px 42px 11px 14px;font-size:1rem;font-weight:650;background:#291a22;border-color:#90364a;border-radius:10px}
 main.wrap>.squadviews select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 main.wrap>.squadviews .select svg{right:14px;width:18px;height:18px;color:#ff657b}
+
+.chemModes{margin:12px 0}
+.chemModes button{justify-content:center}
+.pitchPanel{padding-bottom:16px}
+.pitchLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
+.pitchField{position:relative;display:grid;gap:4px;padding:12px 2px;border:1px solid #497663;border-radius:12px;background:repeating-linear-gradient(#ffffff04 0 10%,transparent 10% 20%),linear-gradient(#143b32,#112c26)}
+.pitchField>svg{position:absolute;width:100%;height:100%;stroke:#ffffff30;fill:none;pointer-events:none}
+.pitchField>div{display:flex;justify-content:center;align-items:center;gap:4px;min-height:65px}
+.pitchSlot{width:39%;max-width:150px;min-width:0;position:relative}
+.pitchPick{display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;gap:3px;min-height:48px}
+.pitchPick span{display:grid;place-items:center;width:34px;height:34px;border:1px dashed #89b9a7;background:#11221edf;border-radius:50%;font-size:20px}
+.pitchPick small{font-weight:700;font-size:11px;color:#d2eae2}
+.pitchPick.unavailable{opacity:.5}
+.pitchPick select{position:absolute;inset:0;width:100%;height:100%;opacity:0}
+.pitchPick:focus-within{outline:2px solid white;border-radius:7px}
+.pitchPick b{font-size:12px;max-width:100%;overflow-wrap:anywhere;text-align:center}
+.pitchPick.filled small{position:absolute;top:1px;right:0;font-size:10px}
+.pitchSlot .select select{width:100%;min-width:0;min-height:32px;margin-top:3px;padding:6px 16px 6px 4px;text-align:center;background:#101b19;border:1px solid #45675e;border-radius:7px;font-size:12px}
+.pitchSlot .select svg{right:3px;width:12px}
+.pitchStats{padding-top:8px}
+.pitchStats b{font-size:.83rem}
+.pitchStats p{padding:10px 0;font-size:.8rem}
+.pitchStats table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.84rem;text-align:right}
+.pitchStats th,.pitchStats td{border-bottom:1px solid var(--border);padding:13px 3px;font-weight:500}
+.pitchStats th:first-child{text-align:left}
+.pitchStats thead,.pitchStats td:last-child{color:var(--muted)}
+.pitchGames summary{cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:16px 0 4px;font-weight:600;font-size:.9rem}
+.pitchGames[open] summary svg{transform:rotate(180deg)}
+@media(max-width:780px){
+.pitchLayout{grid-template-columns:minmax(0,1fr);gap:12px}
+.pitchField{width:100%;max-width:490px;margin:auto}
+.chemModes button{font-size:.77rem}
+.pitchField>div:nth-last-child(2) .select select{font-size:10px;padding-left:1px}
+.pitchField>div:nth-last-child(2) .filled small{position:static}
+}
+.pitchSummary{display:flex;align-items:center;justify-content:space-between;gap:6px}
