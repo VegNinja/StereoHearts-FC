@@ -198,3 +198,8 @@ button.sheetrow{border-top:1px solid var(--border)}
 .chem select{width:100%}
 .chemRows td,.chemRows th{padding:10px 5px}
 }
+
+main.wrap>.squadviews>.select{width:100%;min-width:0}
+main.wrap>.squadviews select{width:100%;min-height:46px;padding:11px 42px 11px 14px;font-size:1rem;font-weight:650;background:#291a22;border-color:#90364a;border-radius:10px}
+main.wrap>.squadviews select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main.wrap>.squadviews .select svg{right:14px;width:18px;height:18px;color:#ff657b}
