@@ -1,3 +1,4 @@
+import {useImpactSort} from './ImpactSort'
 import React,{useState} from 'react'
 import {Shield,Users,ChevronDown} from 'lucide-react'
 import {buildName} from './analysis.mjs'
@@ -18,11 +19,15 @@ function value(r,k){
   const color=n===0?'inherit':k==='dwon'?'inherit':(k==='dcs'?n>0:n<0)?'#57e3af':'#ff7589'
   return <b style={{color}}>{n>0?'+':''}{n.toFixed(k==='dcs'?1:2)}</b>
 }
+function columns(title,name,fields){
+  return [[title,name,1],...fields.map(k=>[labels[k],r=>r[k],['lost','ga','dga','dlost'].includes(k)?1:-1])]
+}
 function Breakdown({title,rows,fields,name}){
+  const sort=useImpactSort(columns(title,name,fields))
   return <div className="defBlock">
     <div className="chemScroll"><table className="chemRows" aria-label={title}>
-      <thead><tr><th>{title}</th>{fields.map(k=><th key={k}>{labels[k]}</th>)}</tr></thead>
-      <tbody>{rows.map(r=><tr key={String(r.id)}><th scope="row">{name(r)}</th>
+      <thead><tr>{sort.headers()}</tr></thead>
+      <tbody>{sort.order(rows).map(r=><tr key={String(r.id)}><th scope="row">{name(r)}</th>
         {fields.map(k=><td key={k}>{value(r,k)}</td>)}</tr>)}</tbody>
     </table></div>
   </div>
@@ -39,6 +44,7 @@ function Details({r,names}){
 }
 
 export function Defence({archive,names,counters,Panel,Select,limit,filter,setup,setSetup,review,adjusted,setAdjusted,estimates,setEstimates}){
+  const sort=useImpactSort(columns('Player',r=>names[r.id],impact),1+impact.indexOf('dga'))
   const [open,setOpen]=useState(null)
   const {players,combinations}=defensiveImpact(archive,{limit,setup,adjusted,counters})
   return <>
@@ -55,8 +61,9 @@ export function Defence({archive,names,counters,Panel,Select,limit,filter,setup,
         <p>Δ GA/G shows the change in goals conceded. Δ CS is the clean sheet change in percentage points. Partner changes refer to the partner. CAM Chemistry covers single-CM games. Raw averages include unmatched games.</p>
       </details>
       {players.length?<div className="defList">
-        <div className="defLine defHeader"><span>Player</span>{impact.map(k=><span key={k}>{labels[k]}</span>)}</div>
-        {players.map(r=><React.Fragment key={r.id}>
+        {sort.mobile}
+        <div className="defLine defHeader">{sort.headers(true)}</div>
+        {sort.order(players).map(r=><React.Fragment key={r.id}>
           <button className="defLine" aria-expanded={open===r.id} onClick={()=>setOpen(open===r.id?null:r.id)}>
             <strong><ChevronDown size={15}/>{names[r.id]}</strong>
             {impact.map(k=><span key={k}><small>{labels[k]}</small>{value(r,k)}</span>)}

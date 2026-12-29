@@ -1,3 +1,4 @@
+import {useImpactSort} from './ImpactSort'
 import {Switch,usePreference} from './SquadNav'
 import {Defence} from './Defence'
 import {setups} from './defensive.mjs'
@@ -102,13 +103,22 @@ function Impact({games,names,Panel,Select,counters}) {
   }
   const selected=rows.find(r=>r.id===pick)||rows[0]
   const filter=<Select label="Match window" value={period} set={setPeriod} items={windows}/>
+  const byPlayer=r=>names[r.id]
+  const apps=['Apps',r=>r.n]
+  const strikerSort=useImpactSort([['Player',byPlayer,1],apps,['Individual Δ',r=>r.own],
+    ['Creative Δ',r=>r.creative],['Net Δ',r=>r.net]],4)
+  const partnerSort=useImpactSort([['Partner',byPlayer,1],apps,['Shots Δ',r=>r.shots],
+    ['Goals Δ',r=>r.goals],['Team Δ',r=>r.net]])
+  const trioSort=useImpactSort([['ST1',r=>names[r.a],1],['ST2',r=>names[r.b],1],
+    ['CAM',r=>r.cam==='ai'?'AI':names[r.cam],1],apps,['Est.',r=>r.estimated],
+    ['Team G/G',r=>r.team/r.n],['ST1 G/G',r=>r.first/r.n],['ST2 G/G',r=>r.second/r.n],
+    ['CAM A/G',r=>r.cam==='ai'?null:r.assists/r.n],['Win %',r=>r.wins/r.n]],3)
   function table(data,partners=false) {
+    const sort=partners?partnerSort:strikerSort
     const fields=partners?['shots','goals','net']:['own','creative','net']
     return <div className="chemScroll"><table className="chemRows">
-      <thead><tr><th>{partners?'Partner':'Player'}</th><th>Apps</th>
-        <th>{partners?'Shots':'Individual'} Δ</th><th>{partners?'Goals':'Creative'} Δ</th>
-        <th>{partners?'Team':'Net'} Δ</th></tr></thead>
-      <tbody>{data.map(r=><tr key={r.id}>
+      <thead><tr>{sort.headers()}</tr></thead>
+      <tbody>{sort.order(data).map(r=><tr key={r.id}>
         <th scope="row">{partners?names[r.id]:<button className="link" aria-pressed={selected.id===r.id}
           onClick={()=>setPick(r.id)} style={{margin:0,textDecoration:selected.id===r.id?'underline':'none'}}>{names[r.id]}</button>}</th>
         <td>{r.n}{(r.sparse||r.n<5)&&<sup title="Small sample"> *</sup>}</td>
@@ -155,8 +165,8 @@ function Impact({games,names,Panel,Select,counters}) {
       <details><summary style={{cursor:'pointer'}}>View combinations ({trios.length})</summary>
         <p>All assigned or included estimated games in this window, even without a comparison. ST1 and ST2 follow player order, not pitch side.</p>
         {trios.length?<div className="chemScroll"><table className="chemRows">
-          <thead><tr>{['ST1','ST2','CAM','Apps','Est.','Team G/G','ST1 G/G','ST2 G/G','CAM A/G','Win %'].map(h=><th key={h}>{h}</th>)}</tr></thead>
-          <tbody>{trios.map(r=><tr key={r.key}>
+          <thead><tr>{trioSort.headers()}</tr></thead>
+          <tbody>{trioSort.order(trios).map(r=><tr key={r.key}>
             <th scope="row">{names[r.a]}</th><td>{names[r.b]}</td><td>{r.cam==='ai'?'AI':names[r.cam]}</td>
             <td>{r.n}</td><td>{r.estimated}</td>
             {['team','first','second','assists'].map(k=><td key={k}>{k==='assists'&&r.cam==='ai'?'—':(r[k]/r.n).toFixed(2)}</td>)}

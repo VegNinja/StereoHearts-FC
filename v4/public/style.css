@@ -269,3 +269,16 @@ button.sheetrow{border-top:1px solid var(--border)}
  .defDetails{padding:8px 4px}
  .defStats small{font-size:.69rem}
 }
+
+.chem .impactSort{display:inline-flex;align-items:center;justify-content:center;gap:4px;font:inherit;color:inherit;min-height:32px;white-space:nowrap}
+.chem .impactSort span{color:#ff8396}
+.chem .impactSort:hover{color:white}
+.chem .impactSort span:only-child{font-size:.9rem}
+@media(min-width:741px){.chem .defLine{grid-template-columns:2fr repeat(6,minmax(78px,1fr))}}
+.impactMobile{display:none}
+@media(max-width:740px){
+ .impactMobile{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:.8rem;margin:10px 0}
+ .impactMobile label,.impactMobile button{display:flex;align-items:center;gap:6px}
+ .impactMobile select{width:auto;min-height:40px;padding:6px 10px}
+ .impactMobile button{min-height:40px;padding:6px;color:#ff9ead}
+}
