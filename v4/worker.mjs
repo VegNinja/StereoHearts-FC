@@ -130,12 +130,14 @@ function TruePossessionLost(p, extra) {
 
 const tacklesWonIndex = counters.indexOf('tacklesWon')
 const interceptionsIndex = counters.indexOf('interceptions')
+const dispossessedIndex = counters.indexOf('opponentsDispossessed')
 
 // Keep the individual EA counters intact for third-specific stats and awards.
 function TruePossessionWon(p, extra) {
   return num(p.wa) + num(p.wm) + num(p.wd)
     + (extra[tacklesWonIndex] ?? num(p.tackles_made))
     + (extra[interceptionsIndex] ?? 0)
+    + (extra[dispossessedIndex] ?? 0)
 }
 
 export async function archive(key,request=fetch){
@@ -171,7 +173,7 @@ export default {
       return out
     }
     try{
-      const cacheKey=new Request(url.origin+'/api/club?schema=5')
+      const cacheKey=new Request(url.origin+'/api/club?schema=6')
       const cached=await caches.default.match(cacheKey)
       if(cached)return new Response(cached.body,{headers:{...headers,'Content-Type':'application/json'}})
       const data=await archive(env.SUPABASE_SECRET_KEY)

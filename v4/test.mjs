@@ -19,7 +19,7 @@ test('read only the fixed club and combine all thirds',async()=>{
  assert.deepEqual(row[14].slice(0,2),[3,null])
  assert.equal(data.ratings[0][1],1800)
 })
-test('Possession Won combines all thirds, tackles won and interceptions once',async()=>{
+test('Possession Won combines all thirds, tackles won, interceptions and opponents dispossessed once',async()=>{
  const data=await archive('test',async url=>{
   if(!url.pathname.endsWith('/match_player_stats'))return Response.json(records[url.pathname.split('/').pop()])
   const row={...player,wm:'1',tackles_made:9}
@@ -27,13 +27,15 @@ test('Possession Won combines all thirds, tackles won and interceptions once',as
    const [alias,key]=field.split(':raw_data->>')
    if(key==='tacklesWon')row[alias]='4'
    if(key==='interceptions')row[alias]='6'
+   if(key==='opponentsDispossessed')row[alias]='3'
   }
   return Response.json([row])
  })
  const row=data.g[0][6][0]
- assert.deepEqual(row.slice(10,13),[2,15,4])
+ assert.deepEqual(row.slice(10,13),[2,18,4])
  assert.equal(row[14][data.counters.indexOf('tacklesWon')],4)
  assert.equal(row[14][data.counters.indexOf('interceptions')],6)
+ assert.equal(row[14][data.counters.indexOf('opponentsDispossessed')],3)
 })
 test('Possession Lost adds EA failed passes once, even with zero pass attempts',async()=>{
  const data=await archive('test',async url=>{
