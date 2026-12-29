@@ -154,3 +154,37 @@ test('exact and inclusive lineups deduplicate players and count draws',()=>{
   assert.equal(c.cells.get('1,3').boost,null)
   assert.equal(c.cells.get('0,3'),undefined)
 })
+
+import {defensiveImpact,setups,discipline} from './defensive.mjs'
+const cm=(id,won=4,lost=3,build=5)=>({id,role:'Midfielder',build,won,lost,extra:[2,0,1]})
+function midfield(ga,mids,cam=9,size=4){
+  return {ga,mids,cam,w:+(ga===0),pool:[...mids,...Array(size-mids.length).fill({role:'Forward'})]}
+}
+test('single CM compares other players at the same size and CAM across the season',()=>{
+  const games=[midfield(3,[cm(2)]),midfield(1,[cm(3)]),midfield(9,[cm(1)]),
+    midfield(8,[cm(2)],8),midfield(7,[cm(2)],9,5),midfield(4,[cm(2),cm(3)]),
+    midfield(0,[cm(1,8,6,7),cm(9,2,3,8)])]
+  const {players,combinations}=defensiveImpact(games,{limit:1,setup:setups[1],counters:discipline})
+  assert.equal(players.length,1)
+  const [r]=players
+  assert.deepEqual([r.n,r.matched,r.dga,r.dcs,r.won,r.lost],[1,1,-2,1,8,6])
+  assert.deepEqual(r.discipline,[2,0,1])
+  assert.deepEqual([r.cams[0].id,r.builds[0].id,combinations[0].n],[9,7,1])
+})
+test('multi CM matches the other CMs and measures the partner’s change',()=>{
+  const games=[midfield(1,[cm(2),cm(0,3,4)]),midfield(8,[cm(4),cm(2)]),
+    midfield(3,[cm(0,6,2),cm(1,12,4,6)])]
+  const {players,combinations}=defensiveImpact(games,{setup:setups[2]})
+  const r=players.find(p=>p.id===1),p=r.partners[0]
+  assert.deepEqual([p.id,p.dwon,p.dlost,p.dga],[0,3,-2,2])
+  assert.equal(r.cams.length,0)
+  assert.equal(combinations.length,3)
+})
+test('unknown CAMs retain raw stats, manual CAMs are excluded and no match has no delta',()=>{
+  const games=[midfield(0,[cm(0),cm(1)],0),midfield(2,[cm(2)],null),midfield(3,[cm(3)],null)]
+  const {players}=defensiveImpact(games,{setup:setups[1]})
+  assert.deepEqual(players.map(r=>r.id),[1,2,3])
+  assert.ok(players.every(r=>r.matched===0&&r.dga===null&&r.dcs===null))
+  assert.equal(defensiveImpact(games,{adjusted:false,limit:1}).players[0].dga,2)
+  assert.equal(defensiveImpact(games,{setup:setups[2]}).players.length,0)
+})

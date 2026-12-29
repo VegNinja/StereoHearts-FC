@@ -1,3 +1,6 @@
+import {Switch,usePreference} from './SquadNav'
+import {Defence} from './Defence'
+import {setups} from './defensive.mjs'
 import {attackingImpact,signed,camGames,attackingTrios} from './attacking.mjs'
 import {Pitch} from './Pitch'
 import React,{useMemo,useState} from 'react'
@@ -8,14 +11,14 @@ const pct=(n,d=0)=>n==null?'—':(100*n).toFixed(d)+'%'
 const delta=(n,d=1)=>n==null?'—':(n>0?'+' : '')+(100*n).toFixed(d)
 const cols=[['n','Games'],['win','Win %'],['ppg','PPG'],['scored','GF/G'],['allowed','GA/G']]
 
-export function Chemistry({games,names,Panel,Select,duel,...pitch}) {
+export function Chemistry({games,names,Panel,Select,duel,counters,...pitch}) {
   const {exact,inclusive,pairs,cells,ids}=useMemo(()=>chemistry(games),[games])
   const [mode,setMode]=useState('Exact lineup')
   const [size,setSize]=useState('All sizes')
   const [metric,setMetric]=useState('Win rate')
   const [pick,setPick]=useState('')
   const [[sort,dir],setSort]=useState(['win',-1])
-  const [view,setView]=useState(0)
+  const [view,setView]=usePreference('chemistry',0,[0,1,2])
   const [lineup,setLineup]=useState({})
   const boost=metric==='Chemistry Boost'
   const selected=cells.get(pick)||pairs[0]
@@ -36,8 +39,8 @@ export function Chemistry({games,names,Panel,Select,duel,...pitch}) {
       {label}</button></td>
   }
   return <>
-    <div className="squadviews chemModes">{["Overview","Positional Chemistry","Attacking Impact"].map((title,i)=><button key={title} aria-pressed={view===i} onClick={()=>setView(i)}>{title}</button>)}</div>
-    {view===2?<Impact {...{games,names,Panel,Select}}/>:view===1?<Pitch {...{games,names,Panel,Select,lineup,setLineup,...pitch}}/>:<>
+    <Switch label="Chemistry" items={['Overview','Positional Chemistry','Player Impact']} value={view} set={setView}/>
+    {view===2?<Impact {...{games,names,Panel,Select,counters}}/>:view===1?<Pitch {...{games,names,Panel,Select,lineup,setLineup,...pitch}}/>:<>
     <Panel title="Pair chemistry" icon={Handshake} cls="chem" action={<Select label="Matrix metric" items={['Win rate','Chemistry Boost']} value={metric} set={setMetric}/>}>
       <div className="chemScroll"><table className="chemGrid"><thead><tr><th>{boost?'Boost (pp)':'Win %'}</th>
         {ids.map(i=><th key={i}>{names[i]}</th>)}</tr></thead>
@@ -68,18 +71,23 @@ export function Chemistry({games,names,Panel,Select,duel,...pitch}) {
 }
 
 const camStorage='stereohearts.400349.cams.v1'
-function Impact({games,names,Panel,Select}) {
-  const [period,setPeriod]=useState('All games')
+const windows=['All games','Last 10','Last 5','Last 3','Last 1']
+function Impact({games,names,Panel,Select,counters}) {
+  const [side,setSide]=usePreference('impact.side',0,[0,1])
+  const [setup,setSetup]=usePreference('impact.setup',setups[0],setups)
+  const [defAdjust,setDefAdjust]=usePreference('impact.defAdjust',true)
+  const [period,setPeriod]=usePreference('impact.period',windows[0],windows)
   const [pick,setPick]=useState(null)
   const [tags,setTags]=useState(()=>{try{return JSON.parse(localStorage.getItem(camStorage))||{}}catch{return {}}})
   const [saved,setSaved]=useState(true)
-  const [choice,setChoice]=useState('All CAMs')
-  const [adjust,setAdjust]=useState(false)
-  const [estimates,setEstimates]=useState(true)
+  const [savedChoice,setChoice]=usePreference('impact.cam','All CAMs')
+  const [adjust,setAdjust]=usePreference('impact.adjust',false)
+  const [estimates,setEstimates]=usePreference('impact.estimates',true)
   const limit=Number(period.split(' ')[1])||0
   const archive=useMemo(()=>camGames(games,names,tags,estimates),[games,names,tags,estimates])
-  const windowGames=archive.slice(-limit).filter(g=>g.forwards.length===2)
+  const windowGames=archive.slice(-limit).filter(g=>side===1||g.forwards.length===2)
   const options=['All CAMs','AI CAM',...new Set(archive.filter(g=>g.forwards.length===2).flatMap(g=>g.mids.map(p=>names[p.id])))]
+  const choice=options.includes(savedChoice)?savedChoice:'All CAMs'
   const camFilter=choice==='All CAMs'?'all':choice==='AI CAM'?'ai':names.indexOf(choice)
   const adjusted=adjust || camFilter!=='all'
   const rows=useMemo(()=>attackingImpact(archive,limit,{camFilter,adjusted}),[archive,limit,camFilter,adjusted])
@@ -93,7 +101,7 @@ function Impact({games,names,Panel,Select}) {
     try{localStorage.setItem(camStorage,JSON.stringify(next));setSaved(true)}catch{setSaved(false)}
   }
   const selected=rows.find(r=>r.id===pick)||rows[0]
-  const filter=<Select label="Match window" value={period} set={setPeriod} items={['All games','Last 10','Last 5','Last 3','Last 1']}/>
+  const filter=<Select label="Match window" value={period} set={setPeriod} items={windows}/>
   function table(data,partners=false) {
     const fields=partners?['shots','goals','net']:['own','creative','net']
     return <div className="chemScroll"><table className="chemRows">
@@ -108,15 +116,7 @@ function Impact({games,names,Panel,Select}) {
       </tr>)}</tbody>
     </table></div>
   }
-  return <>
-    <Panel title="Striker Impact" cls="chem" icon={Users} action={filter}>
-      <div style={{display:'flex',flexWrap:'wrap',gap:14,alignItems:'center',marginBottom:12}}>
-        <Select label="CAM" value={choice} set={setChoice} items={options}/>
-        <label><input type="checkbox" checked={adjusted} disabled={camFilter!=='all'} onChange={e=>setAdjust(e.target.checked)}/> CAM-adjusted</label>
-        <label><input type="checkbox" checked={estimates} onChange={e=>setEstimates(e.target.checked)}/> Include estimates</label>
-      </div>
-      <small>{count('n')} of {windowGames.length} two-forward games match a CAM · {count('estimated')} estimated</small>
-      <details style={{margin:'12px 0'}}><summary style={{cursor:'pointer'}}>Review CAMs ({windowGames.length})</summary>
+  const review=<details style={{margin:'12px 0'}}><summary style={{cursor:'pointer'}}>Review CAMs ({windowGames.length})</summary>
         <p>EA only records midfielders. We estimate CAM when one uses Maestro, Creator, Spark, Magician, Finisher or Target and all others use defensive builds. Assign AI manually. Changes apply on this browser.</p>
         {!saved&&<p role="alert">Browser storage unavailable. Changes only apply until you leave this view.</p>}
         <div style={{maxHeight:310,overflow:'auto'}}>{windowGames.slice().reverse().map(g=>
@@ -129,6 +129,18 @@ function Impact({games,names,Panel,Select}) {
             </select></label>
           </div>)}</div>
       </details>
+  const toggle=<Switch label="Player impact" items={['Attacking','Defensive']} value={side} set={setSide}/>
+  if(side===1)return <>{toggle}<Defence {...{archive,counters,names,Panel,Select,filter,limit,setup,setSetup,review,estimates,setEstimates}} adjusted={defAdjust} setAdjusted={setDefAdjust}/></>
+  return <>
+    {toggle}
+    <Panel title="Striker Impact" cls="chem" icon={Users} action={filter}>
+      <div style={{display:'flex',flexWrap:'wrap',gap:14,alignItems:'center',marginBottom:12}}>
+        <Select label="CAM" value={choice} set={setChoice} items={options}/>
+        <label><input type="checkbox" checked={adjusted} disabled={camFilter!=='all'} onChange={e=>setAdjust(e.target.checked)}/> CAM-adjusted</label>
+        <label><input type="checkbox" checked={estimates} onChange={e=>setEstimates(e.target.checked)}/> Include estimates</label>
+      </div>
+      <small>{count('n')} of {windowGames.length} two-forward games match a CAM · {count('estimated')} estimated</small>
+      {review}
       <details style={{marginBottom:12}}><summary style={{cursor:'pointer'}}>ⓘ How impact is calculated</summary>
         <p>Only games with two human forwards count. Each appearance is compared with games where the same partner played with another forward at the same squad size, across the full season selection. The window covers recent club matches. Apps excludes games without a comparison. CAM-adjusted also requires the same CAM and excludes unknowns. Selecting a CAM applies this automatically. Unadjusted impact includes all games with a comparison, regardless of CAM.</p>
         <p>Individual measures the change in the forward’s goals per game. Creative measures the change for everyone else, including AI. Net combines both. Select a forward to see changes in partner shots, partner goals and total team goals.</p>

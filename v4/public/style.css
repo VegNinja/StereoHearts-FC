@@ -199,13 +199,7 @@ button.sheetrow{border-top:1px solid var(--border)}
 .chemRows td,.chemRows th{padding:10px 5px}
 }
 
-main.wrap>.squadviews>.select{width:100%;min-width:0}
-main.wrap>.squadviews select{width:100%;min-height:46px;padding:11px 42px 11px 14px;font-size:1rem;font-weight:650;background:#291a22;border-color:#90364a;border-radius:10px}
-main.wrap>.squadviews select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-main.wrap>.squadviews .select svg{right:14px;width:18px;height:18px;color:#ff657b}
 
-.chemModes{margin:12px 0}
-.chemModes button{justify-content:center}
 .pitchPanel{padding-bottom:16px}
 .pitchLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}
 .pitchField{position:relative;display:grid;gap:4px;padding:12px 2px;border:1px solid #497663;border-radius:12px;background:repeating-linear-gradient(#ffffff04 0 10%,transparent 10% 20%),linear-gradient(#143b32,#112c26)}
@@ -234,8 +228,44 @@ main.wrap>.squadviews .select svg{right:14px;width:18px;height:18px;color:#ff657
 @media(max-width:780px){
 .pitchLayout{grid-template-columns:minmax(0,1fr);gap:12px}
 .pitchField{width:100%;max-width:490px;margin:auto}
-.chemModes button{font-size:.77rem}
 .pitchField>div:nth-last-child(2) .select select{font-size:10px;padding-left:1px}
 .pitchField>div:nth-last-child(2) .filled small{position:static}
 }
 .pitchSummary{display:flex;align-items:center;justify-content:space-between;gap:6px}
+
+.squadSwitch{margin:0;flex-wrap:nowrap}
+.squadSwitch button{justify-content:center;min-width:0;line-height:1.2}
+.primarySwitch{padding:4px;background:#15161c;border:1px solid var(--border);border-radius:13px}
+.primarySwitch button{flex:1;border-color:transparent}
+.squadSwitch:not(.primarySwitch) button[aria-pressed=true]{background:#381a24;border-color:#b83550;color:#ff8ca0}
+.defence summary{cursor:pointer}
+.defFilters,.defChecks{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.defChecks{margin:12px 0;font-size:.85rem}
+.defInfo,.defList{margin-bottom:16px}
+.defLine{display:grid;width:100%;grid-template-columns:2.3fr repeat(6,1fr);align-items:center;text-align:center;font-size:.85rem;font-variant-numeric:tabular-nums;padding:13px 6px;border-bottom:1px solid var(--border);gap:4px}
+.defLine strong{display:flex;align-items:center;gap:6px;overflow-wrap:anywhere}
+.defHeader{color:var(--muted);font-size:.75rem}
+.defHeader span:first-child{text-align:left}
+.defLine small{display:none}
+.defLine[aria-expanded=true],.defLine:hover:not(.defHeader){background:#281921}
+.defLine[aria-expanded=true] svg{transform:rotate(180deg)}
+.defDetails{padding:12px;background:#101116;border-bottom:1px solid var(--border)}
+.defStats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.defStats b{display:block;margin-top:6px}
+.defence h4{margin:8px 0 12px}
+.defBlock{margin-top:18px}
+.defBlock .chemRows th:first-child{min-width:120px;max-width:180px;white-space:normal}
+.defBlock .chemRows td{white-space:nowrap}
+@media(max-width:740px){
+ .squadSwitch button{flex:1 1 0;font-size:clamp(.68rem,3vw,.8rem);padding:7px 3px;min-height:44px}
+ .squadSwitch{align-items:stretch}
+ .defHeader{display:none}
+ .defLine{grid-template-columns:repeat(3,1fr);row-gap:10px}
+ .defLine strong{grid-column:1/-1}
+ .defLine small{display:block;margin-bottom:3px;font-size:.7rem}
+ .defFilters{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+ .defFilters .select{min-width:0}
+ .defFilters select{font-size:.8rem;padding-left:7px;padding-right:24px}
+ .defDetails{padding:8px 4px}
+ .defStats small{font-size:.69rem}
+}
