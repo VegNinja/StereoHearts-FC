@@ -282,3 +282,10 @@ button.sheetrow{border-top:1px solid var(--border)}
  .impactMobile select{width:auto;min-height:40px;padding:6px 10px}
  .impactMobile button{min-height:40px;padding:6px;color:#ff9ead}
 }
+.defence .defInfo,.defence .squadSwitch,.defDetails .chemScroll{margin-top:16px}
+.defDetails h4:not(:first-child){margin-top:22px}
+.gaBar,.gaKey{display:flex;justify-content:space-between}
+.gaBar{height:10px;overflow:hidden;border-radius:6px}
+.gaKey{margin:6px 0 16px;font-size:.8rem;font-weight:600}
+.defence i{font-style:normal;font-size:.75rem}
+@media(max-width:740px){.defFilters .select:last-child{grid-column:1/-1}}

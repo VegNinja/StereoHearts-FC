@@ -95,6 +95,7 @@ const optional = v => v == null || v === '' || !Number.isFinite(+v) ? null : +v
 const fields = {
   matches: ['match_id::text,played_at,goals,result,match_type,opponent:raw_data->>opponentName,conceded:raw_data->>goalsAgainst','played_at,match_id'],
   match_player_stats: ['player_id::text,match_id::text,player_name,position,rating,goals,assists,shots,passes_made,pass_attempts,tackles_made,first:raw_data->>goalsFirstTime,wa:raw_data->>possessionWonAttackingThird,wm:raw_data->>possessionWonMiddleThird,wd:raw_data->>possessionWonDefensiveThird,la:raw_data->>possessionLostAttackingThird,lm:raw_data->>possessionLostMiddleThird,ld:raw_data->>possessionLostDefensiveThird,man_of_the_match,'+projection,'match_id,player_id'],
+  opponent_player_stats:['match_id::text,shots:raw_data->>shots,target:raw_data->>shotsOnTarget,off:raw_data->>shotsOffTarget,goals:raw_data->>goals','match_id,player_id'],
   builds:['match_id:payload->>matchId,player_id:payload->>playerId,build:payload->>archetypeid','captured_at,id'],
   club_records:['captured_at,skill:payload->>skillRating,gp:payload->>gamesPlayed','captured_at,id']
 }
@@ -141,8 +142,20 @@ function TruePossessionWon(p, extra) {
 }
 
 export async function archive(key,request=fetch){
-  const [matches,players,builds,records]=await Promise.all(Object.keys(fields).map(t=>
-    t==='builds'?read(t,key,request).catch(()=>{console.error('Archetypes unavailable');return []}):read(t,key,request)))
+  const [matches,players,opponents,builds,records]=await Promise.all(Object.keys(fields).map(t=>
+    (t==='builds'||t==='opponent_player_stats')?read(t,key,request).catch(()=>{console.error(t+' unavailable');return []}):read(t,key,request)))
+  const shooting=new Map()
+  for(const p of opponents){
+    const id=String(p.match_id)
+    const totals=shooting.get(id)??{shots:0,target:0,goals:0,valid:true}
+    const [shots,target,off,goals]=[p.shots,p.target,p.off,p.goals].map(optional)
+    totals.valid &&= [shots,target,off,goals].every(n=>Number.isInteger(n)&&n>=0)
+      && target+off===shots && goals<=target
+    totals.shots+=shots
+    totals.target+=target
+    totals.goals+=goals
+    shooting.set(id,totals)
+  }
   const lookup=new Map(builds.map(b=>[b.match_id+':'+b.player_id,optional(b.build)]))
   const groups=new Map()
   for(const p of players){
@@ -154,7 +167,9 @@ export async function archive(key,request=fetch){
   const g=matches.map(m=>{
     const lineup=groups.get(String(m.match_id))
     if(!lineup?.length || !m.played_at || !['win','draw','loss'].includes(m.result))throw Error('Incomplete match')
-    return [m.played_at,m.opponent||'Unknown club',num(m.goals),num(m.conceded),m.result,m.match_type,lineup.sort((a,b)=>b[2]-a[2])]
+    const o=shooting.get(String(m.match_id))
+    const verified=o?.valid && o.goals===num(m.conceded) ? [o.shots,o.target] : null
+    return [m.played_at,m.opponent||'Unknown club',num(m.goals),num(m.conceded),m.result,m.match_type,lineup.sort((a,b)=>b[2]-a[2]),verified]
   })
   const ratings=records.filter(r=>r.skill!=null).map(r=>[r.captured_at,num(r.skill)])
   if(!g.length)throw Error('Empty archive')
@@ -173,7 +188,7 @@ export default {
       return out
     }
     try{
-      const cacheKey=new Request(url.origin+'/api/club?schema=6')
+      const cacheKey=new Request(url.origin+'/api/club?schema=7')
       const cached=await caches.default.match(cacheKey)
       if(cached)return new Response(cached.body,{headers:{...headers,'Content-Type':'application/json'}})
       const data=await archive(env.SUPABASE_SECRET_KEY)

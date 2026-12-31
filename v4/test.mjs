@@ -5,7 +5,7 @@ import worker,{archive} from './worker.mjs'
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare'
 const match={match_id:'100',opponent:'Test FC',goals:1,conceded:'0',played_at:'2026-12-03T01:00:00Z',result:'win',match_type:'leagueMatch'}
 const player={man_of_the_match:1,c0:"3",match_id:'100',player_name:'Test',rating:8,position:'forward',goals:1,assists:0,shots:2,passes_made:9,pass_attempts:10,tackles_made:1,first:1,wa:'2',wm:0,wd:2,la:3,lm:1,ld:0}
-const records={matches:[match],match_player_stats:[player],club_records:[{captured_at:match.played_at,skill:'1800'}]}
+const records={opponent_player_stats:[],matches:[match],match_player_stats:[player],club_records:[{captured_at:match.played_at,skill:'1800'}]}
 test('read only the fixed club and combine all thirds',async()=>{
  const data=await archive('test',async(url,options)=>{
   assert.equal(url.searchParams.get('club_id'),'eq.400349')
@@ -160,16 +160,16 @@ const cm=(id,won=4,lost=3,build=5)=>({id,role:'Midfielder',build,won,lost,extra:
 function midfield(ga,mids,cam=9,size=4){
   return {ga,mids,cam,w:+(ga===0),pool:[...mids,...Array(size-mids.length).fill({role:'Forward'})]}
 }
-test('single CM compares other players at the same size and CAM across the season',()=>{
+test('single CM compares other players at the same size regardless of CAM across the season',()=>{
   const games=[midfield(3,[cm(2)]),midfield(1,[cm(3)]),midfield(9,[cm(1)]),
     midfield(8,[cm(2)],8),midfield(7,[cm(2)],9,5),midfield(4,[cm(2),cm(3)]),
     midfield(0,[cm(1,8,6,7),cm(9,2,3,8)])]
   const {players,combinations}=defensiveImpact(games,{limit:1,setup:setups[1],counters:discipline})
   assert.equal(players.length,1)
   const [r]=players
-  assert.deepEqual([r.n,r.matched,r.dga,r.dcs,r.won,r.lost],[1,1,-2,1,8,6])
-  assert.deepEqual(r.discipline,[2,0,1])
-  assert.deepEqual([r.cams[0].id,r.builds[0].id,combinations[0].n],[9,7,1])
+  assert.deepEqual([r.n,r.matched,r.dga,r.dcs,r.metrics[0],r.metrics[1]],[1,1,-4,1,8,6])
+  assert.deepEqual(r.metrics.slice(3),[2,0,1])
+  assert.deepEqual([r.unique,r.builds[0].id,combinations[0].n],[3,7,1])
 })
 test('multi CM matches the other CMs and measures the partner’s change',()=>{
   const games=[midfield(1,[cm(2),cm(0,3,4)]),midfield(8,[cm(4),cm(2)]),
@@ -177,14 +177,41 @@ test('multi CM matches the other CMs and measures the partner’s change',()=>{
   const {players,combinations}=defensiveImpact(games,{setup:setups[2]})
   const r=players.find(p=>p.id===1),p=r.partners[0]
   assert.deepEqual([p.id,p.dwon,p.dlost,p.dga],[0,3,-2,2])
-  assert.equal(r.cams.length,0)
   assert.equal(combinations.length,3)
 })
-test('unknown CAMs retain raw stats, manual CAMs are excluded and no match has no delta',()=>{
-  const games=[midfield(0,[cm(0),cm(1)],0),midfield(2,[cm(2)],null),midfield(3,[cm(3)],null)]
-  const {players}=defensiveImpact(games,{setup:setups[1]})
-  assert.deepEqual(players.map(r=>r.id),[1,2,3])
-  assert.ok(players.every(r=>r.matched===0&&r.dga===null&&r.dcs===null))
-  assert.equal(defensiveImpact(games,{adjusted:false,limit:1}).players[0].dga,2)
+test('Creator counts even when estimated as CAM, manual CAMs and Maestro are excluded',()=>{
+  const creator=cm(0,3,1,9)
+  const games=[midfield(0,[creator,cm(1)],0),midfield(2,[cm(2)],null),
+    {...midfield(3,[creator,cm(4,2,1,8)],0),estimated:true}]
+  const {players}=defensiveImpact(games,{setup:setups[1],filter:'Creator'})
+  assert.equal(players.length,1)
+  assert.deepEqual([players[0].id,players[0].n,players[0].baseline,players[0].dga],[0,1,2,1])
   assert.equal(defensiveImpact(games,{setup:setups[2]}).players.length,0)
+})
+test('matched figures omit unmatched games and count each replacement game only once',()=>{
+  const games=[midfield(2,[cm(2)]),midfield(1,[cm(1)]),midfield(0,[cm(1)]),midfield(6,[cm(1)],9,5)]
+  const [r]=defensiveImpact(games,{limit:3}).players
+  assert.deepEqual([r.n,r.matched,r.unique,r.actual,r.baseline,r.dga],[3,2,1,0.5,2,-1.5])
+  assert.deepEqual(r.bins,[1,1,0,0,1])
+  assert.equal(r.replacements[0].n,1)
+})
+test('combination baseline gives each slot equal weight and requires both',()=>{
+  const games=[midfield(1,[cm(1),cm(3)]),midfield(3,[cm(1),cm(4)]),
+    midfield(6,[cm(3),cm(2)]),midfield(1,[cm(1),cm(2)])]
+  const data=defensiveImpact(games,{limit:1})
+  assert.equal(data.combinations[0].baseline,4)
+  assert.equal(data.combinations[0].dga,-3)
+  assert.equal(data.builds[0].dga,null)
+  assert.equal(defensiveImpact(games.slice(2),{limit:1}).combinations[0].dga,null)
+  games[0].mids[1].build=games[2].mids[0].build=9
+  assert.equal(defensiveImpact(games,{limit:1}).builds[0].baseline,3.5)
+})
+test('opponent shots exclude inconsistent games, missing data and mismatched scores',async()=>{
+  const row={match_id:'100',shots:'3',target:'2',goals:'0',off:'1'}
+  for(const [stats,expected] of [[[row,row],[6,4]],[[{...row,target:4}],null],[[{...row,goals:1}],null],[[],null]]){
+    const data=await archive('test',async url=>Response.json({...records,opponent_player_stats:stats}[url.pathname.split('/').pop()]))
+    assert.deepEqual(data.g[0][7],expected)
+  }
+  const {players}=defensiveImpact([{...midfield(2,[cm(1)]),shooting:[5,3]},midfield(4,[cm(1)])])
+  assert.deepEqual(players[0].shooting,{n:1,shots:5,target:3,conversion:0.4})
 })

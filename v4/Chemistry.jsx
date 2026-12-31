@@ -76,7 +76,6 @@ const windows=['All games','Last 10','Last 5','Last 3','Last 1']
 function Impact({games,names,Panel,Select,counters}) {
   const [side,setSide]=usePreference('impact.side',0,[0,1])
   const [setup,setSetup]=usePreference('impact.setup',setups[0],setups)
-  const [defAdjust,setDefAdjust]=usePreference('impact.defAdjust',true)
   const [period,setPeriod]=usePreference('impact.period',windows[0],windows)
   const [pick,setPick]=useState(null)
   const [tags,setTags]=useState(()=>{try{return JSON.parse(localStorage.getItem(camStorage))||{}}catch{return {}}})
@@ -140,7 +139,7 @@ function Impact({games,names,Panel,Select,counters}) {
           </div>)}</div>
       </details>
   const toggle=<Switch label="Player impact" items={['Attacking','Defensive']} value={side} set={setSide}/>
-  if(side===1)return <>{toggle}<Defence {...{archive,counters,names,Panel,Select,filter,limit,setup,setSetup,review,estimates,setEstimates}} adjusted={defAdjust} setAdjusted={setDefAdjust}/></>
+  if(side===1)return <>{toggle}<Defence {...{archive,counters,names,Panel,Select,filter,limit,setup,setSetup}}/></>
   return <>
     {toggle}
     <Panel title="Striker Impact" cls="chem" icon={Users} action={filter}>

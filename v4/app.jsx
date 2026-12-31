@@ -31,10 +31,10 @@ const clock=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-
 const history=archive.ratings.map(([t,skill,gp],i)=>({t,skill,gp,date:dateText(t),delta:i?skill-archive.ratings[i-1][1]:0}))
 const tabs=['Club Overview','Player profiles','Head to Head','Match history','Fun Stats','Squad Compare'],icons=[House,Users,Swords,CalendarDays,Trophy,Users]
 const sum=(a,k)=>a.reduce((n,x)=>n+x[k],0), avg=(a,k)=>a.length?sum(a,k)/a.length:0, pct=(a,b)=>b?Math.round(a*100/b)+'%':'—',signed=n=>n>0?'+'+n:n, fmt=n=>n.toLocaleString('en-GB')
-const allGames=archive.g.map(([t,opponent,gf,ga,result,type,players],opp)=>{
+const allGames=archive.g.map(([t,opponent,gf,ga,result,type,players,shooting],opp)=>{
 const res=result[0].toUpperCase()
 const pool=players.map(([name,position,rating,goals,assists,shots,passes,attempts,tackles,first,high,won,lost,motm,extra,build])=>({id:names.indexOf(name),role:position[0].toUpperCase()+position.slice(1),rating,goals,assists,shots,passes,attempts,tackles,first,high,won,lost,motm,extra,build}))
-return {t,opp,gf,ga,res,date:dateText(t),type:({leagueMatch:'League',playoffMatch:'Playoffs',friendlyMatch:'Friendly'})[type]||type,pool,w:+(res==='W'),d:+(res==='D'),l:+(res==='L')}
+return {t,opp,shooting,gf,ga,res,date:dateText(t),type:({leagueMatch:'League',playoffMatch:'Playoffs',friendlyMatch:'Friendly'})[type]||type,pool,w:+(res==='W'),d:+(res==='D'),l:+(res==='L')}
 })
 
 const fixtures=s=>allGames.filter(m=>!s||periodOf(m.t)===s).map((m,i)=>({...m,i}))
