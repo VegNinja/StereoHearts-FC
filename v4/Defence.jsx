@@ -1,39 +1,39 @@
 import {useImpactSort} from './ImpactSort'
 import React,{useState} from 'react'
-import {Shield,Users,ChevronDown} from 'lucide-react'
+import {Shield,Users,Handshake} from 'lucide-react'
 import {buildName} from './analysis.mjs'
 import {Switch,usePreference} from './SquadNav'
 import {defensiveImpact,setups,filters} from './defensive.mjs'
 
-const labels={n:'Apps',matched:'Matched',actual:'GA/G',baseline:'Base GA/G',ga:'All GA/G',cs:'CS %',win:'Win %',
-  dga:'Δ GA/G',dcs:'Δ CS (pp)',dwon:'Δ Won/G',dlost:'Δ Lost/G'}
-const impact=['n','matched','actual','baseline','dga','dcs']
+const labels={n:'All apps',matched:'Apps',actual:'GA/G',baseline:'Base GA/G',ga:'All GA/G',cs:'CS %',win:'Win %',
+  dga:'GA/G Δ',dcs:'CS Δ (pp)',dwon:'Won/G Δ',dlost:'Lost/G Δ'}
+const impact=['matched','dga','dcs','actual','baseline','n']
 const outcomes=['n','matched','actual','baseline','dga','ga','cs','win']
 function value(r,k){
   const v=r[k]
   if(v==null)return '—'
   if(k==='matched'){
     const sample=Math.min(v,r.unique)
-    const level=sample>=10?'Strong':sample>=5?'Limited':'Very small'
-    return v?<span title={level+' sample · '+r.unique+' unique comparison games'}>
-      <i aria-label={level+' sample'} style={{color:sample>=10?'#57e3af':sample>=5?'#ffc35b':'#ff7589'}}>● </i>{v}</span>:0
+    return <span title={r.unique+' unique comparison games'}>{v}
+      {v>0&&sample<5&&<sup title="Small sample"> *</sup>}</span>
   }
   if(k==='n')return v
   if(k==='win'||k==='cs')return (100*v).toFixed(1)+'%'
   if(!k.startsWith('d'))return v.toFixed(2)
   const n=k==='dcs'?Number((100*v).toFixed(1)):Number(v.toFixed(2))
-  const color=n===0?'inherit':k==='dwon'?'inherit':(k==='dcs'?n>0:n<0)?'#57e3af':'#ff7589'
+  const color=n===0?'inherit':(k==='dwon'||k==='dcs'?n>0:n<0)?'#57e3af':'#ff7589'
   return <b style={{color}}>{n>0?'+':''}{n.toFixed(k==='dcs'?1:2)}</b>
 }
 function columns(title,name,fields){
   return [[title,name,1],...fields.map(k=>[labels[k],r=>r[k],['actual','baseline','ga','dga','dlost'].includes(k)?1:-1])]
 }
-function Breakdown({title,rows,fields,name}){
-  const sort=useImpactSort(columns(title,name,fields))
+function Breakdown({title,rows,fields,name,selected,onPick,initial=1}){
+  const sort=useImpactSort(columns(title,name,fields),initial)
   return <div className="defBlock">
     <div className="chemScroll"><table className="chemRows" aria-label={title}>
       <thead><tr>{sort.headers()}</tr></thead>
-      <tbody>{sort.order(rows).map(r=><tr key={String(r.id)}><th scope="row">{name(r)}</th>
+      <tbody>{sort.order(rows).map(r=><tr key={String(r.id)}><th scope="row">{onPick?<button className="link" aria-pressed={selected===r.id}
+          onClick={()=>onPick(r.id)} style={{margin:0,textDecoration:selected===r.id?'underline':'none'}}>{name(r)}</button>:name(r)}</th>
         {fields.map(k=><td key={k}>{value(r,k)}</td>)}</tr>)}</tbody>
     </table></div>
   </div>
@@ -67,7 +67,6 @@ function Details({r,names,average}){
           <td style={{color:delta>0?'#57e3af':delta<0?'#ff7589':'inherit'}}>{fmt(v)}</td><td>{fmt(a)}</td></tr>
       })}</tbody>
     </table></div>
-    {!!r.partners.length&&<Breakdown title="Midfield partners" rows={r.partners} name={p=>names[p.id]} fields={['n','matched','dwon','dlost','dga']}/>}
     <Breakdown title="Archetype" rows={r.builds} name={p=>buildName(p.id)} fields={impact}/>
     <details className="defInfo"><summary>Comparison games ({r.unique} unique)</summary>
       {r.unique?<Breakdown title="Replacement" rows={r.replacements} name={p=>names[p.id]} fields={['n','ga','cs']}/>:<p>No comparable games.</p>}
@@ -75,36 +74,36 @@ function Details({r,names,average}){
   </div>
 }
 export function Defence({archive,names,counters,Panel,Select,limit,filter,setup,setSetup}){
-  const sort=useImpactSort(columns('Player',r=>names[r.id],impact),1+impact.indexOf('dga'))
-  const [open,setOpen]=useState(null)
+  const [pick,setPick]=useState(null)
   const [build,setBuild]=usePreference('defence.build',filters[0],filters)
   const [mode,setMode]=usePreference('defence.mode',0,[0,1])
   const data=React.useMemo(()=>defensiveImpact(archive,{limit,setup,filter:build,counters}),[archive,limit,setup,build,counters])
+  const selected=data.players.find(r=>r.id===pick)||data.players[0]
   const rows=mode?data.builds:data.combinations
   return <>
-    <Panel title="Defensive Impact" cls="chem defence" icon={Shield}>
-      <div className="defFilters">{filter}
+    <Panel title="Defensive Impact" cls="chem defence" icon={Shield} action={filter}>
+      <div className="defFilters">
         <Select label="Midfield setup" items={setups} value={setup} set={setSetup}/>
         <Select label="Archetype" items={filters} value={build} set={setBuild}/>
       </div>
-      <details className="defInfo"><summary>How impact is calculated</summary>
+      <details className="defInfo"><summary>ⓘ How impact is calculated</summary>
         <p>Midfielders count as CMs except Maestro and manually confirmed CAMs. The archetype filter selects appearances and lineups containing that build. CM averages include all qualifying builds in this window.</p>
-        <p>GA/G and Base GA/G compare matched appearances with other CMs across the selected season at the same human count and with the same midfield partners. Each appearance counts equally. Lower Δ GA/G and higher clean sheet change (percentage points) are better.</p>
-        <p>Sample size uses the smaller of matched appearances and unique comparison games. Green means 10+, amber 5–9 and red 1–4. Partner changes refer to the partner.</p>
+        <p>GA/G and Base GA/G compare matched appearances with other CMs across the selected season at the same human count and with the same midfield partners. Each appearance counts equally. Lower GA/G Δ and higher clean sheet change (percentage points) are better.</p>
+        <p>Apps counts comparable games. All apps includes unmatched games. Select a midfielder to see how their partners’ possession won and lost per game changed alongside them. GA/G Δ is the team change.</p>
         <p>Consistency and discipline include unmatched games. Shooting uses recorded opponent players only, excluding inconsistent shot counts and games where their goals differ from the scoreline. Conversion is goals divided by shots.</p>
       </details>
-      {data.players.length?<div className="defList">
-        {sort.mobile}
-        <div className="defLine defHeader">{sort.headers(true)}</div>
-        {sort.order(data.players).map(r=><React.Fragment key={r.id}>
-          <button className="defLine" aria-expanded={open===r.id} onClick={()=>setOpen(open===r.id?null:r.id)}>
-            <strong><ChevronDown size={15}/>{names[r.id]}</strong>
-            {impact.map(k=><span key={k}><small>{labels[k]}</small>{value(r,k)}</span>)}
-          </button>
-          {open===r.id&&<Details {...{r,names}} average={data.average}/>}
-        </React.Fragment>)}
-      </div>:<p>No qualifying midfielders. Try a wider window or another setup.</p>}
+      {selected?<Breakdown title="Player" rows={data.players} name={r=>names[r.id]} fields={impact}
+        selected={selected.id} onPick={setPick} initial={1+impact.indexOf('dga')}/>:<p>No qualifying midfielders. Try a wider window or another setup.</p>}
+      {[...data.players,...(selected?.partners||[]),...(selected?.builds||[]),...rows].some(r=>r.matched&&Math.min(r.matched,r.unique)<5)&&<small>* Fewer than five matched appearances or unique comparison games.</small>}
     </Panel>
+    {selected&&<Panel title="Midfield Partner Breakdown" cls="chem defence" icon={Handshake} action={<b>{names[selected.id]}</b>}>
+      {selected.partners.length?<Breakdown title="Partner" rows={selected.partners} name={p=>names[p.id]}
+        fields={['matched','dwon','dlost','dga','n']}/>:<p>No other human CMs played alongside {names[selected.id]} in this selection.</p>}
+      <details className="defInfo">
+        <summary>Player details · {names[selected.id]} ({selected.n} games)</summary>
+        <Details r={selected} names={names} average={data.average}/>
+      </details>
+    </Panel>}
     <Panel title="Midfield Combinations" icon={Users} cls="chem defence">
       <details><summary>View combinations ({rows.length})</summary>
         <Switch label="Combinations" items={['Players','Archetypes']} value={mode} set={setMode}/>
